@@ -1,5 +1,5 @@
 /* The advisor stands in front of the photo and the panel at one steady size, and the conversation runs beside them. */
-.front { position: relative; --h: clamp(360px, 52svh, 620px); --g: min(clamp(520px, 86svh, 920px), 58vw); --side: max(20px, 50vw - 660px); --talk: calc(var(--side) + var(--g) * 0.75 + 28px); } .front.talking { --h: clamp(200px, 31svh, 400px); }
+.front { position: relative; --h: clamp(360px, 52svh, 620px); --g: min(clamp(400px, 60svh, 640px), 46vw); --side: max(20px, 50vw - 660px); --talk: calc(var(--side) + var(--g) * 0.75 + 28px); } .front.talking { --h: clamp(200px, 31svh, 400px); }
 .arrive { position: relative; height: var(--h); overflow: hidden; background: var(--ink); color: #fff; }
 .house { position: absolute; width: max(100%, var(--h) * 1.5); aspect-ratio: 3 / 2; right: 0; top: calc((var(--h) - max(100vw, var(--h) * 1.5) / 1.5) * 0.36); }
 .house > img { width: 100%; height: 100%; }
@@ -98,7 +98,7 @@ details p { color: var(--soft); padding-bottom: 20px; max-width: 62ch; }
 }
 @media (max-width: 640px) {
   .top { gap: 12px; padding: 14px 0; } .top img { width: 132px; } .top .btn { padding-inline: 0.9em; font-size: 0.94rem; }
-  .front { --h: clamp(340px, 50svh, 440px); --g: calc(var(--h) * 0.88); } .front.fixing { --h: clamp(340px, 50svh, 440px); } .house { width: max(100% + 24px, var(--h) * 1.5); right: -12px; top: 0; }
+  .front { --h: clamp(340px, 50svh, 440px); --g: calc(var(--h) * 0.78); } .front.fixing { --h: clamp(340px, 50svh, 440px); } .house { width: max(100% + 24px, var(--h) * 1.5); right: -12px; top: 0; }
   .pin { font-size: 0.94rem; padding: 0 13px 0 9px; gap: 5px; } .pin-siding { left: 72%; top: 35%; } .pin-stone { left: 80%; top: 50%; } .pin-garage { left: 80%; top: 65%; }
   .guide { left: -14px; }
   .slab { padding: 42px 20px 32px; } .hear { left: auto; right: 14px; } .slab-row { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; } .slab-row > p:first-child { font-size: 1.05rem; } .slab .btn { width: 100%; }
@@ -136,8 +136,8 @@ details p { color: var(--soft); padding-bottom: 20px; max-width: 62ch; }
 .reply-next { display: grid; gap: 14px; justify-items: start; } .reply-next > p:not(.error) { color: var(--soft); } .reply-next .link { min-height: 44px; }
 .arrive { transition: height 0.5s cubic-bezier(0.3, 0.8, 0.3, 1); } .house, .guide { transition: width 0.5s, height 0.5s, top 0.5s cubic-bezier(0.3, 0.8, 0.3, 1), opacity 0.25s; }
 /* Short questions keep the panel as tall as long ones, so the advisor never jumps or covers the logo. */
-@media (min-width: 901px) { .slab { min-height: calc(var(--g) + 100px - var(--h)); } }
+@media (min-width: 901px) { .slab { min-height: calc(max(86svh, var(--g) + 100px) - var(--h)); } }
 @media (min-width: 901px) { .picks button { min-height: 58px; padding: 0 22px; } .picks { gap: 10px; } .reply-next { grid-template-columns: auto minmax(0, 1fr); gap: 6px 22px; align-items: center; } .reply-next > .link, .reply-next > .error, .reply-next > .picks { grid-column: 1 / -1; } .greet-numbers { grid-template-columns: minmax(0, 1fr); } .greet-numbers .greet-small { order: -1; margin: 0; } .greet-numbers .btn { justify-self: start; } .greet-numbers > div { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
 @media (max-width: 900px) { .reply, .greet-numbers { grid-template-columns: minmax(0, 1fr); } .greet-numbers .btn { margin-top: 8px; } }
 @media (max-width: 600px) { .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 20px; } .picks button { min-height: 60px; padding: 8px 12px; font-size: 1.05rem; line-height: 1.2; } .greet-where select { min-width: 0; width: 100%; } .greet-where label { width: 100%; } .reply-next { justify-items: stretch; } .reply dl { gap: 10px 22px; } .reply dd { font-size: 1.35rem; } .greet-range b { font-size: 1.6rem; } }
-@media (max-width: 600px) { .front.talking { --h: clamp(250px, 37svh, 340px); --g: calc(var(--h) * 0.86); } .reply dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; } .slab .greet:not(.at-hello) h1 { font-size: 1.9rem; } .greet-numbers > div { gap: 2px; } .greet-numbers .greet-small { order: -1; margin: 0 0 6px; } }
+@media (max-width: 600px) { .front.talking { --h: clamp(230px, 32svh, 300px); --g: calc(var(--h) * 0.82); } .reply dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; } .slab .greet:not(.at-hello) h1 { font-size: 1.9rem; } .greet-numbers > div { gap: 2px; } .greet-numbers .greet-small { order: -1; margin: 0 0 6px; } }
