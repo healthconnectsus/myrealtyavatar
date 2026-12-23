@@ -34,7 +34,7 @@ Next.js on Vercel, Postgres on Neon. `npm run build` applies new files in `migra
 
 - **Pages** load nothing from other sites. The list is in `src/lib/policy.ts`; a new outside service must be added there. Pages with visitors' own content use a stricter version (`src/proxy.ts`): add new ones, such as dashboards, to its `matcher` and call `await connection()` in the page.
 - **API routes** that change something call `ownPage()` first, then `requireMe()`, and read input with `readBody()` or `readForm()` and `text()`.
-- **Database** tables have row level security on, so only the site's own role can read them. Turn it on for each new table.
+- **Database** tables have row level security on, so only the site's own role can read them. `scripts/migrate.mjs` turns it on for new tables at every build.
 - **Tests**: `npm run test:security` attacks a local copy (`BASE_URL`, default http://localhost:3000). Don't run it against the live site.
 - **Firewall** rules are in Vercel, under the project's Firewall tab.
 - Report a problem through the contact page. Don't open a public issue for it.

@@ -24,6 +24,9 @@ try {
     await client.query("insert into schema_migration (name) values ($1)", [name]);
     console.log(`Applied ${name}`);
   }
+  // Every build closes new tables to other database roles. The site's own role owns them and is not affected.
+  const open = await client.query("select format('%I.%I', schemaname, tablename) as name from pg_tables where schemaname = 'public' and tableowner = current_user and not rowsecurity");
+  for (const { name } of open.rows) await client.query(`alter table ${name} enable row level security`);
   await client.query("commit");
 } catch (error) {
   await client.query("rollback");
