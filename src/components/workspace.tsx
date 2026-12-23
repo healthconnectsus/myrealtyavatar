@@ -207,6 +207,7 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
                 {chat.length === 0 && (
                   <>
                     <p className="lead">{property.mode === "buyer" ? "Ask about sales, trends, rates or rents. Every answer comes with its numbers." : "Ask about sales, trends, rates or repairs. Every answer comes with its numbers."}</p>
+                    <Link className="walk-in" href={`/decide?with=${who}`}><img src="/house/front.webp" alt="" /><span><b>Walk through and decide</b>Five rooms, two sides, your answer. It takes about four minutes.</span><Icon name="send" /></Link>
                     <Latest events={events} onTeam={() => open("team")} />
                   </>
                 )}

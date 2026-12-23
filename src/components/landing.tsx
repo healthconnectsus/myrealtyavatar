@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { advisor, advisors } from "@/lib/advisors";
 import { areas, dayName, last, type Market } from "@/lib/market";
 import { job, money, short } from "@/lib/money";
@@ -31,9 +32,22 @@ export function Landing({ first }: { first: Market }) {
   const now = advisor(who);
   const sum = totals(works);
   const start = `/home?with=${who}`;
+  const walk = `/decide?with=${who}`;
+  const [entering, setEntering] = useState(false);
+  const router = useRouter();
+  useEffect(() => router.prefetch("/decide"), [router]);
+  /** The camera goes in through the front door, and the walk starts on the other side. */
+  const enter = (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    event.preventDefault();
+    stage.current?.stop();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setEntering(true);
+    setTimeout(() => router.push(walk), 1000);
+  };
   return (
     <>
-      <div className="arrive">
+      <div className={`arrive ${entering ? "entering" : ""}`}>
         <div className="house">
           <img src="/house/front.webp" alt="A modern farmhouse at dusk with its lights on" width={1536} height={1024} fetchPriority="high" />
           {pins.map(([id, name]) => {
@@ -60,7 +74,7 @@ export function Landing({ first }: { first: Market }) {
         <div className="slab-row">
           <p>{now.name} brings you the numbers on prices, trends, interest rates and rents, so you can decide whether to buy, sell or wait. Tap the house to see what an upgrade adds.</p>
           <p className="tally" aria-live="polite">{works.length ? <>Spend <b>{money(sum.cost)}</b>, add <b>{money(sum.adds)}</b></> : "Nothing picked yet"}<small>National averages, 2025</small></p>
-          <Link className="btn hot big" href={start}>Walk through with {now.name}</Link>
+          <Link className="btn hot big" href={walk} onClick={enter}>Walk in with {now.name}</Link>
         </div>
       </main>
 
@@ -77,6 +91,16 @@ export function Landing({ first }: { first: Market }) {
           <div className="chips">{questions.map((text) => <Link key={text} href={`/home?with=${who}&ask=${encodeURIComponent(text)}`}>{text}</Link>)}</div>
         </div>
         {shown && <Sources market={shown} />}
+      </section>
+
+      <section className="clash">
+        <div className="clash-yes"><img src="/avatar/mateo.webp" alt="" loading="lazy" /></div>
+        <div className="clash-no"><img src="/avatar/aiko.webp" alt="" loading="lazy" /></div>
+        <div className="clash-in">
+          <h2>Mateo says yes. Aiko says not so fast.</h2>
+          <p>Walk the home, hear both sides argue with your numbers, and call each point yourself. Then compare with your partner, who answered without seeing yours.</p>
+          <Link className="btn light big" href={walk}>Be the judge</Link>
+        </div>
       </section>
 
       <section className="viewing wrap" id="viewing">

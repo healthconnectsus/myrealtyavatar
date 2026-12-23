@@ -1,3 +1,4 @@
+import { checkWatches } from "@/lib/watch";
 import { query } from "@/lib/db";
 import { readBody } from "@/lib/guard";
 import { addEvent, findMe, forget, isUuid, newInvite, openHome, ownPage, readHome, Refused, requireMe, route, text } from "@/lib/home";
@@ -43,7 +44,8 @@ export const PATCH = (request: Request) =>
         [me.home_id, next.address, next.city, next.price, next.beds, next.baths, next.sqft, next.payoff],
       );
       if (before.address !== next.address) await addEvent(me.home_id, me.id, "home", `changed the home to ${next.address}`);
-      else if (before.price !== next.price) await addEvent(me.home_id, me.id, "home", `changed the price from ${money(before.price)} to ${money(next.price)}`);
+      if (before.price !== next.price) await checkWatches(me.home_id);
+      if (before.address === next.address && before.price !== next.price) await addEvent(me.home_id, me.id, "home", `changed the price from ${money(before.price)} to ${money(next.price)}`);
     }
     if (body.mode === "buyer" || body.mode === "seller") await set("mode", body.mode);
     if (Array.isArray(body.works)) {

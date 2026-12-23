@@ -39,6 +39,7 @@ Next.js on Vercel, Postgres on Neon. `npm run build` applies new files in `migra
 - A demo home is found by a random key in a cookie; the database keeps only its hash. Homes expire after 14 days and expired ones are removed when somebody opens a new home.
 - Market figures (`src/lib/market.ts`, `src/lib/market-data.ts`, `/api/market?area=`): history to November 2026 is in `src/lib/market-snapshot.json` (from FRED). Newer points are read from Realtor.com, Freddie Mac, FHFA and BLS at most twice a day and kept in `market_point`. FRED itself refuses Vercel's servers. The Realtor.com and Freddie Mac figures are copyrighted and need their credit on the page; get permission before a commercial launch.
 - The three sales near the sample home are made up and labelled. Real sales need a paid or licensed source.
+- Decision walk (`/decide`, `src/lib/decide.ts`, `src/components/decide.tsx`, `/api/decision`): rooms, both sides, years, answer. A person gets other people's answers only after finishing their own. "Tell me when" lines are checked by the daily job and when the price changes (`src/lib/watch.ts`).
 - Limits: 20 new homes an hour per address, 25 MB and 400 items per home (`src/lib/home.ts`); changes, joins and uploads per address (`src/lib/guard.ts`).
 - Renovation figures are national averages from the 2025 Cost vs. Value report (`src/lib/money.ts`). Update them by hand.
 - The sample home, teammates, price and photos are invented.

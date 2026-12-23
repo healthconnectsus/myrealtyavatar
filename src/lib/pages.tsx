@@ -159,6 +159,7 @@ export const pages: Record<string, Page> = {
         <h2>What we store</h2>
         <ul>
           <li><b>What you add to a demo home:</b> home details, voice recordings, typed notes, photos, messages, your renovation picks, your presentation, and the name you enter.</li>
+          <li><b>Your answers in the decision walk,</b> and the rate or price you asked us to watch.</li>
           <li><b>When you were last active,</b> so your team can see who is here now.</li>
           <li><b>A key in a cookie</b> that opens your demo home. Our database holds only a scrambled version of it.</li>
           <li><b>If you have an account:</b> your name, email address, role, agency and a scrambled version of your password, plus your plan, the homes you compare and when you last signed in. Your agency also stores your name, area, budget and its own notes about working with you.</li>
@@ -169,6 +170,7 @@ export const pages: Record<string, Page> = {
         <h2>Who can see it</h2>
         <ul>
           <li><b>Private notes and photos:</b> not shown to anyone else on your team.</li>
+          <li><b>Decision walk:</b> your team sees that you finished it. Others in the same demo home see your answers only after they finish their own. When the rate or price you asked for is reached, your team is told.</li>
           <li><b>Shared items:</b> everyone who joined with your invitation link. Anyone who has that link can join, so send it with care. The person who opened the home can make a new link or remove somebody.</li>
           <li><b>Your agency,</b> if one invited you: your home’s details, your plan, and the notes, photos and updates you share. It can’t see your private notes or photos.</li>
           <li><b>A published presentation:</b> anyone who has its link, including the price and the mortgage payoff, until you take it offline.</li>

@@ -192,7 +192,7 @@ export async function readHome(me: Me): Promise<HomeState> {
       [me.home_id, me.id],
     ),
     query<Event>(
-      `select e.id::int as id, m.name as author, e.member_id = $2 as mine, e.kind, e.text, e.ref, e.created_at
+      `select e.id::int as id, m.name as author, (e.member_id = $2 and e.kind <> 'watch') as mine, e.kind, e.text, e.ref, e.created_at
        from event e join member m on m.id = e.member_id where e.home_id = $1 order by e.id desc limit 60`,
       [me.home_id, me.id],
     ),
