@@ -24,7 +24,8 @@ export function Decide() {
   useEffect(() => {
     if (mode) load().catch((reason) => setProblem(reason.message));
   }, [mode, load]);
-  if (!home || !decision)
+  // After a switch between buying and selling, wait for the answers that belong to the new side.
+  if (!home || !decision || decision.answers.mode !== mode)
     return (
       <main className="dk dk-wait">
         <img src="/brand/logo-light.webp" alt="MyRealtyAvatar" />
@@ -166,7 +167,12 @@ function useCount(value: number) {
       if (t < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    // A slow phone may draw few frames, so the right amount is always there within a second.
+    const end = setTimeout(() => setShown((from.current = value)), 900);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(end);
+    };
   }, [value]);
   return Math.round(shown);
 }
