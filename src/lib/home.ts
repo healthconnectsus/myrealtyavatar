@@ -2,18 +2,18 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { one, query, transaction } from "./db";
+import { limit, visitor } from "./guard";
+import { Refused } from "./refused";
 import type { Deck, Event, HomeState, Member, Note, Photo, Work } from "./types";
 
 const COOKIE = "mra_key";
 const DAYS = 14;
+/** The role of somebody the owner took off the team. What they shared stays; their key no longer works. */
+export const REMOVED = "Removed";
 const token = () => randomBytes(24).toString("base64url");
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 
-export class Refused extends Error {
-  constructor(message: string, readonly status = 400) {
-    super(message);
-  }
-}
+export { Refused };
 
 /** Runs a route and turns a refusal into a short JSON answer. */
 export async function route(run: () => Promise<unknown>) {
@@ -27,11 +27,12 @@ export async function route(run: () => Promise<unknown>) {
   }
 }
 
-/** Changes are only accepted from our own pages. */
+/** Changes are only accepted from our own pages, and no faster than people make them. */
 export async function ownPage() {
   const list = await headers();
-  const origin = list.get("origin");
-  if (!origin || new URL(origin).host !== list.get("host")) throw new Refused("This request did not come from the site.", 403);
+  const origin = list.get("origin") ?? "";
+  if (!URL.canParse(origin) || new URL(origin).host !== list.get("host")) throw new Refused("This request did not come from the site.", 403);
+  await limit("change");
 }
 
 export type Me = { id: string; home_id: string; name: string; is_owner: boolean; seen_event: string };
@@ -68,9 +69,7 @@ export async function forget() {
 }
 
 async function limitVisits() {
-  const address = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "local";
-  // The day is part of the hash, so the same address cannot be followed from one day to the next.
-  const who = hash(`${new Date().toISOString().slice(0, 10)} ${address}`);
+  const who = await visitor();
   await query("delete from visit where created_at < now() - interval '1 day'");
   await query("delete from home where expires_at < now()");
   const row = await one<{ mine: number; all: number }>(
@@ -134,8 +133,8 @@ export async function openHome() {
 
 export async function joinHome(invite: string, name: string) {
   const home = await one<{ id: string; people: number }>(
-    `select h.id, (select count(*)::int from member where home_id = h.id) as people from home h where invite_token = $1 and expires_at > now()`,
-    [invite],
+    `select h.id, (select count(*)::int from member where home_id = h.id and role <> $2) as people from home h where invite_token = $1 and expires_at > now()`,
+    [invite, REMOVED],
   );
   if (!home) throw new Refused("This invitation has expired. Ask for a new link.", 404);
   const me = await findMe();
@@ -149,6 +148,13 @@ export async function joinHome(invite: string, name: string) {
 
 export async function addEvent(home: string, member: string, kind: string, text: string, ref: string | null = null) {
   await query("insert into event (home_id, member_id, kind, text, ref) values ($1, $2, $3, $4, $5)", [home, member, kind, text, ref]);
+  // The page shows the newest 60. Older ones go, so that nobody can fill the database with them.
+  await query("delete from event where home_id = $1 and id <= (select id from event where home_id = $1 order by id desc offset 300 limit 1)", [home]);
+}
+
+/** A new invitation link; the old one stops working. */
+export async function newInvite(home: string) {
+  await query("update home set invite_token = $2 where id = $1", [home, token()]);
 }
 
 const photoUrl = (row: { id: string; sample_url: string | null }) => row.sample_url ?? `/api/photos/${row.id}`;
@@ -158,8 +164,8 @@ export async function readHome(me: Me): Promise<HomeState> {
     one<Record<string, never>>("select *, baths::float8 as baths from home where id = $1", [me.home_id]),
     query<Omit<Member, "me">>(
       `select id, name, role, is_owner, token_hash is null as sample, token_hash is not null and active_at > now() - interval '25 seconds' as online
-       from member where home_id = $1 order by is_owner desc, created_at`,
-      [me.home_id],
+       from member where home_id = $1 and role <> $2 order by is_owner desc, created_at`,
+      [me.home_id, REMOVED],
     ),
     query<Omit<Note, "audio"> & { has_audio: boolean; sample_url: string | null }>(
       `select n.id, n.member_id, m.name as author, n.title, n.body, n.audio is not null as has_audio, n.sample_url, n.seconds, n.shared, n.member_id = $2 as mine, n.created_at
@@ -217,18 +223,22 @@ export async function readDeck(deckToken: string) {
 
 /** Keeps the whole demo well inside the database's size. */
 export async function roomFor(home: string, bytes: number) {
-  const row = await one<{ mine: number; all: number }>(
+  const row = await one<{ mine: number; items: number; all: number }>(
     `select (select coalesce(sum(octet_length(audio)), 0) from note where home_id = $1)::float8
           + (select coalesce(sum(octet_length(data)), 0) from photo where home_id = $1)::float8 as mine,
+            (select count(*) from note where home_id = $1)::int + (select count(*) from photo where home_id = $1)::int as items,
             pg_database_size(current_database())::float8 as all`,
     [home],
   );
   if (row!.mine + bytes > 25e6) throw new Refused("This demo home is full (25 MB). Delete a photo or a recording first.", 413);
+  if (row!.items >= 400) throw new Refused("This demo home has 400 notes and photos, which is the most it can hold. Delete some first.", 409);
   if (row!.all > 800e6) throw new Refused("The demo is at its storage limit today. Try again tomorrow.", 507);
 }
 
-export const text = (value: unknown, max: number, fallback = "") => (typeof value === "string" ? value.trim().slice(0, max) : "") || fallback;
+/** Trimmed and shortened, without the invisible characters that break the database or turn text around. */
+export const text = (value: unknown, max: number, fallback = "") => (typeof value === "string" ? value.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, max).toWellFormed() : "") || fallback;
+export const isUuid = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 export const uuid = (value: string) => {
-  if (!/^[0-9a-f-]{36}$/i.test(value)) throw new Refused("Not found.", 404);
+  if (!isUuid(value)) throw new Refused("Not found.", 404);
   return value;
 };
