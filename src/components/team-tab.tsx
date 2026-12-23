@@ -62,7 +62,7 @@ export function TeamTab({ home, tools }: { home: HomeState; tools: Tools }) {
       <ul className="people">
         {home.members.map((member) => (
           <li key={member.id}><Face member={member} /><span><b>{member.name}{member.me && member.name !== "You" ? " (you)" : ""}</b>{member.sample ? `${member.role}, sample teammate` : member.online ? "Here now" : member.role || "Away"}
-            {home.me.is_owner && !member.me && !member.sample && <button className="link" onClick={() => confirm(`Remove ${member.name} from the team? What they shared stays, and the invitation link changes.`) && tools.act(() => call(`/api/members/${member.id}`, "DELETE"), `${member.name} no longer has access`)}>Remove</button>}</span></li>
+            {home.me.is_owner && !member.me && !member.sample && !member.agent && <button className="link" onClick={() => confirm(`Remove ${member.name} from the team? What they shared stays, and the invitation link changes.`) && tools.act(() => call(`/api/members/${member.id}`, "DELETE"), `${member.name} no longer has access`)}>Remove</button>}</span></li>
         ))}
       </ul>
       {home.me.name === "You" && (
