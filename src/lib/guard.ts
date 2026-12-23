@@ -20,10 +20,12 @@ async function address() {
  * The address, scrambled with a key. A plain hash could be undone by trying every address there is.
  * The day is part of it, so the same address cannot be followed from one day to the next.
  */
-export async function visitor() {
+export const visitor = async () => scramble(await address());
+
+export function scramble(text: string) {
   const key = process.env.DATABASE_URL;
   if (!key) throw new Error("DATABASE_URL is not set.");
-  return createHmac("sha256", key).update(`${new Date().toISOString().slice(0, 10)} ${await address()}`).digest("hex");
+  return createHmac("sha256", key).update(`${new Date().toISOString().slice(0, 10)} ${text}`).digest("hex");
 }
 
 const limits = {

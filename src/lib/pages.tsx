@@ -1,3 +1,4 @@
+import { ContactForm } from "@/components/contact-form";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { company, operator, UPDATED } from "./company";
@@ -28,10 +29,11 @@ export const pages: Record<string, Page> = {
   },
   contact: {
     title: "Contact",
-    lead: "Questions, problems, ideas or a partnership: one address reaches us.",
+    lead: "Questions, problems, ideas or a partnership: write to us here.",
     body: (
       <>
-        <p className="mail"><a href={`mailto:${company.email}`}>{company.email}</a></p>
+        <ContactForm />
+        <p>You can also write to <a href={`mailto:${company.email}`}>{company.email}</a>.</p>
         <h2>What helps us answer</h2>
         <ul>
           <li><b>Something isn’t working:</b> tell us the page, your device and what you expected.</li>
@@ -149,7 +151,7 @@ export const pages: Record<string, Page> = {
   },
   privacy: {
     title: "Privacy policy",
-    lead: "The short version: you don’t need an account, your notes and photos are private until you share them, we don’t sell your data, and your demo home is deleted after 14 days.",
+    lead: "The short version: you don’t need an account to try the site, your notes and photos are private until you share them, we don’t sell your data, and your demo home is deleted after 14 days.",
     dated: true,
     body: (
       <>
@@ -160,6 +162,8 @@ export const pages: Record<string, Page> = {
           <li><b>Your answers in the decision walk,</b> and the rate or price you asked us to watch.</li>
           <li><b>When you were last active,</b> so your team can see who is here now.</li>
           <li><b>A key in a cookie</b> that opens your demo home. Our database holds only a scrambled version of it.</li>
+          <li><b>If you have an account:</b> your name, email address, role, agency and a scrambled version of your password, plus your plan, the homes you compare and when you last signed in. Your agency also stores your name, area, budget and its own notes about working with you.</li>
+          <li><b>Messages from the contact form,</b> with the name and email address you give.</li>
           <li><b>A scrambled version of your internet address,</b> kept for one to two days to stop abuse.</li>
         </ul>
         <p>Photos are made smaller in your browser before they are sent, which removes location and camera data. Questions you ask an advisor are answered in your browser and aren’t saved.</p>
@@ -168,6 +172,7 @@ export const pages: Record<string, Page> = {
           <li><b>Private notes and photos:</b> not shown to anyone else on your team.</li>
           <li><b>Decision walk:</b> your team sees that you finished it. Others in the same demo home see your answers only after they finish their own. When the rate or price you asked for is reached, your team is told.</li>
           <li><b>Shared items:</b> everyone who joined with your invitation link. Anyone who has that link can join, so send it with care. The person who opened the home can make a new link or remove somebody.</li>
+          <li><b>Your agency,</b> if one invited you: your home’s details, your plan, and the notes, photos and updates you share. It can’t see your private notes or photos.</li>
           <li><b>A published presentation:</b> anyone who has its link, including the price and the mortgage payoff, until you take it offline.</li>
           <li><b>We</b> can access stored data when we need to run, repair or protect the site.</li>
         </ul>
@@ -175,7 +180,8 @@ export const pages: Record<string, Page> = {
         <p>Vercel hosts the site and Neon hosts the database. Data is processed in the United States. As the host, Vercel also handles technical data such as internet addresses and request logs.</p>
         <p>We don’t sell your data, show ads, or use advertising or analytics trackers. We may disclose data if the law requires it.</p>
         <h2>How long we keep it</h2>
-        <p>A demo home closes 14 days after it was opened, and everything in it is deleted within about a day after that. Copies in the database provider’s backups can remain for a short time longer.</p>
+        <p>A demo home closes 14 days after it was opened, and everything in it is deleted within about a day after that. Copies in the database provider’s backups can remain for a short time longer. The sample dashboards are deleted when you leave them, or after 14 days.</p>
+        <p>If an agency invited you, your account and your home file stay until you or the agency ask us to delete them. We keep contact messages for as long as we need them to answer you.</p>
         <h2>Your choices</h2>
         <ul>
           <li>Delete a note or photo with its Delete button.</li>
@@ -192,7 +198,7 @@ export const pages: Record<string, Page> = {
   },
   cookies: {
     title: "Cookies",
-    lead: "We use one cookie, and it’s there to open your demo home.",
+    lead: "We use two cookies: one opens your demo home, the other keeps you signed in.",
     dated: true,
     body: (
       <>
@@ -200,11 +206,12 @@ export const pages: Record<string, Page> = {
           <thead><tr><th>Name</th><th>What it does</th><th>How long</th></tr></thead>
           <tbody>
             <tr><td>mra_key</td><td>A cookie that opens your demo home, set when you open one or join a team</td><td>14 days</td></tr>
+            <tr><td>mra_session</td><td>A cookie that keeps you signed in to a dashboard, set when you sign in or open a sample dashboard</td><td>14 days, or 12 hours for the people who run the site</td></tr>
             <tr><td>advisor</td><td>Browser storage that remembers which advisor you picked. It isn’t sent to us.</td><td>Until you clear it</td></tr>
           </tbody>
         </table></div>
         <p>There are no advertising or analytics cookies. That’s why you don’t see a cookie banner.</p>
-        <p>You can delete both in your browser’s settings. Without the cookie, you can’t get back into your demo home.</p>
+        <p>You can delete them in your browser’s settings. Without the first cookie you can’t get back into a demo home, and without the second you’ll have to sign in again.</p>
       </>
     ),
   },

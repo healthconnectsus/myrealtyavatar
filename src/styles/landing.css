@@ -107,6 +107,12 @@ details p { color: var(--soft); padding-bottom: 20px; max-width: 62ch; }
   .foot-in { grid-template-columns: 1fr 1fr; gap: 32px 20px; } .foot-brand { grid-column: 1 / -1; } .foot li a { padding: 10px 0; } .info-lead { font-size: 1.15rem; }
 }
 .mail { font-size: clamp(1.15rem, 5vw, 1.8rem); margin: 28px 0; }
+.top-signin { color: #fff; font-weight: 600; text-decoration: none; padding: 10px 0; white-space: nowrap; } .top-signin:hover { text-decoration: underline; text-underline-offset: 6px; }
+.contact-form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: clamp(18px, 3vw, 28px); margin: 8px 0 24px; }
+.contact-form label { display: grid; gap: 6px; font-weight: 600; } .contact-form .wide { grid-column: 1 / -1; } .contact-form .btn { justify-self: start; }
+.contact-form :is(input, select, textarea) { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid #c9c5de; border-radius: 12px; background: #fff; font-weight: 400; resize: vertical; }
+.contact-sent { background: #dcf2e8; border-radius: 18px; padding: 18px 22px; }
+@media (max-width: 600px) { .contact-form { grid-template-columns: 1fr; } }
 .market { padding: clamp(72px, 9vw, 120px) 0 0; } .market-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin: 28px 0 20px; } .market-bar p { margin-left: auto; font-size: 1.1rem; }
 .market-grid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 24px 36px; align-items: start; } .market-grid .trends { min-width: 0; }
 .market-ask { display: grid; gap: 12px; margin: 34px 0 18px; } .market-ask > b { font-size: 1.25rem; letter-spacing: -0.02em; } .market .chips { display: flex; flex-wrap: wrap; gap: 8px; } .market .chips a { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 16px; border-radius: 99px; border: 1px solid #b9b3dd; background: #fff; font-weight: 600; color: var(--ink); text-decoration: none; } .market .chips a:hover { background: var(--dusk); border-color: var(--dusk); color: #fff; }

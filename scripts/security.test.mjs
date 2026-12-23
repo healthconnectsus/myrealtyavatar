@@ -110,6 +110,40 @@ test("the owner can shut somebody out, and nobody else can", async () => {
   assert.equal((await kim("/api/home")).status, 200);
 });
 
+test("dashboards are closed to strangers and to broken input", async () => {
+  for (const page of ["/dashboard", "/admin", "/super", "/signin", "/welcome/guess"]) assert.match((await fetch(site + page)).headers.get("content-security-policy"), /'nonce-/, page);
+  const who = visitor();
+  for (const area of ["user", "admin", "super"]) assert.equal((await who(`/api/desk?area=${area}`)).status, 401, area);
+  assert.equal((await who("/api/desk", "POST", { do: "agency.add" })).status, 401);
+  for (const path of ["signin", "welcome", "sandbox", "contact"]) for (const body of ["{", "null", "[]"]) assert.equal((await who(`/api/${path}`, "POST", body)).status, 400, path);
+});
+
+test("the sample keeps its roles apart", async () => {
+  const open = async (area) => {
+    const response = await visitor()("/api/sandbox", "POST", { area });
+    assert.equal(response.status, 200);
+    const cookie = response.headers.getSetCookie().find((item) => item.startsWith("mra_session=")).split(";")[0];
+    return (path, body) => fetch(site + path, { method: body ? "POST" : "GET", headers: { origin: site, cookie, "x-forwarded-for": "10.0.0.1", "content-type": "application/json" }, body: body && JSON.stringify(body) });
+  };
+  const [client, admin] = [await open("user"), await open("admin")];
+  assert.equal((await client("/api/desk?area=admin")).status, 403);
+  assert.equal((await admin("/api/desk?area=super")).status, 403);
+  assert.equal((await admin("/api/desk", { do: "agency.add", name: "x", person: "y", email: "z@example.com" })).status, 403);
+  const desk = await (await admin("/api/desk?area=admin")).json();
+  const [mine] = (await (await (await open("admin"))("/api/desk?area=admin")).json()).clients;
+  assert.equal((await admin("/api/desk", { do: "client.move", id: mine.id, stage: "closed" })).status, 404);
+  assert.equal((await admin("/api/desk", { do: "client.move", id: desk.clients[0].id, stage: "closed" })).status, 200);
+});
+
+test("guessing at a password stops the guesser, not the owner", async () => {
+  const body = { email: `nobody${Date.now()}@example.com`, password: "wrong" };
+  const guesser = visitor();
+  const answers = [];
+  for (let i = 0; i < 17; i++) answers.push((await guesser("/api/signin", "POST", body)).status);
+  assert.deepEqual([answers[0], answers[16]], [401, 429]);
+  assert.equal((await visitor()("/api/signin", "POST", body)).status, 401);
+});
+
 test("guessing and flooding are stopped", async () => {
   const guesser = visitor();
   const guesses = await Promise.all(Array.from({ length: 35 }, () => guesser("/api/join", "POST", { token: "guess", name: "x" })));

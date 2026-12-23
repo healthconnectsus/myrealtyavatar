@@ -18,7 +18,7 @@ export type Work = { id: string; cost: number };
 
 export type Deck = { title: string; intro: string; steps: string[]; photos: string[]; advisor: AdvisorId };
 
-export type Member = { id: string; name: string; role: string; is_owner: boolean; sample: boolean; online: boolean; me: boolean };
+export type Member = { id: string; name: string; role: string; is_owner: boolean; sample: boolean; agent: boolean; online: boolean; me: boolean };
 export type Note = {
   id: string;
   member_id: string;

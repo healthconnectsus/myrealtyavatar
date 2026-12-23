@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { one, query, transaction } from "./db";
+import { findAccount } from "./session";
 import { limit, visitor } from "./guard";
 import { Refused } from "./refused";
 import type { Deck, Event, HomeState, Member, Note, Photo, Work } from "./types";
@@ -38,6 +39,17 @@ export async function ownPage() {
 export type Me = { id: string; home_id: string; name: string; is_owner: boolean; seen_event: string };
 
 export async function findMe() {
+  // A client who is signed in always gets their own home, on any device.
+  const account = await findAccount();
+  if (account?.member_id) {
+    const mine = await one<Me>(
+      `update member m set active_at = now() from home h
+       where m.id = $1 and h.id = m.home_id and h.expires_at > now()
+       returning m.id, m.home_id, m.name, m.is_owner, m.seen_event`,
+      [account.member_id],
+    );
+    if (mine) return mine;
+  }
   const key = (await cookies()).get(COOKIE)?.value;
   if (!key) return;
   return one<Me>(
@@ -92,7 +104,7 @@ const sampleDeck: Deck = {
 export async function openHome() {
   await limitVisits();
   const key = token();
-  await transaction(async (db) => {
+  const opened = await transaction(async (db) => {
     const home = (
       await db.query(
         `insert into home (invite_token, deck_token, address, city, price, beds, baths, sqft, payoff, works, deck)
@@ -104,7 +116,7 @@ export async function openHome() {
       (
         await db.query("insert into member (home_id, name, role, token_hash, is_owner) values ($1, $2, $3, $4, $5) returning id", [home, name, role, tokenHash, owner])
       ).rows[0].id as string;
-    await member("You", "", hash(key), true);
+    const me = await member("You", "", hash(key), true);
     const emma = await member("Emma", "Agent", null, false);
     const daniel = await member("Daniel", "Co-buyer", null, false);
     const rooms = [["Front", "front"], ["Living room", "living"], ["Kitchen", "kitchen"], ["Primary bedroom", "bedroom"], ["Patio", "patio"]];
@@ -127,8 +139,10 @@ export async function openHome() {
     await event(emma, "photo", "added 5 photos", null, "3 hours");
     await event(daniel, "note", "Furnace is from 2009", furnace, "95 minutes");
     await event(emma, "note", "Kitchen: keep the cabinets", kitchen, "40 minutes");
+    return { me, agent: emma };
   });
   await remember(key);
+  return opened;
 }
 
 export async function joinHome(invite: string, name: string) {
@@ -163,7 +177,7 @@ export async function readHome(me: Me): Promise<HomeState> {
   const [home, members, notes, photos, events] = await Promise.all([
     one<Record<string, never>>("select *, baths::float8 as baths from home where id = $1", [me.home_id]),
     query<Omit<Member, "me">>(
-      `select id, name, role, is_owner, token_hash is null as sample, token_hash is not null and active_at > now() - interval '25 seconds' as online
+      `select id, name, role, is_owner, token_hash is null as sample, exists (select 1 from client where agent_member_id = member.id) as agent, token_hash is not null and active_at > now() - interval '25 seconds' as online
        from member where home_id = $1 and role <> $2 order by is_owner desc, created_at`,
       [me.home_id, REMOVED],
     ),
