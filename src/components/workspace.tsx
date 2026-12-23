@@ -266,7 +266,7 @@ function HomeDialog({ property, owner, tools, onClose }: { property: Property; o
         <button className="btn hot">Save details</button>
       </form>
       <div className="dialog-end">
-        <p className="hint">{owner ? "Everything in this demo home is deleted 14 days after you opened it. You can also delete it now." : "You joined this home with an invitation."}</p>
+        <p className="hint">{owner ? "Everything in this demo home is deleted 14 days after you opened it. You can also delete it now." : "You joined this home with an invitation."} <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></p>
         <button
           className="link danger"
           onClick={async () => {

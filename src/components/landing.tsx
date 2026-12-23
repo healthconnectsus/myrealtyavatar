@@ -7,6 +7,7 @@ import { job, money, short } from "@/lib/money";
 import type { AdvisorId, Work } from "@/lib/types";
 import { Clip } from "./clip";
 import { Icon } from "./icon";
+import { SiteFooter } from "./site-footer";
 import { NO_ROOM, Stage, type StageHandle } from "./stage";
 import { totals, ValueLab } from "./value-lab";
 
@@ -140,9 +141,7 @@ export function Landing() {
         </div>
       </section>
 
-      <footer className="foot">
-        <div className="wrap"><img src="/brand/logo-light.webp" alt="MyRealtyAvatar" width={736} height={172} /><p>Avatars by My Avatar and Me</p><p>© 2026 MyRealtyAvatar</p></div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

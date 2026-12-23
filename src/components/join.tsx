@@ -44,6 +44,7 @@ export function Join({ token, home, already, leaving }: { token: string; home: {
             {leaving && <p className="hint">You have another demo home open in this browser. Joining replaces it here.</p>}
             {error && <p className="error" role="alert">{error}</p>}
             <button className="btn hot" disabled={busy}>{busy ? "Joining…" : "Join the team"}</button>
+            <p className="hint">By joining you agree to the <Link href="/terms">terms</Link> and the <Link href="/privacy">privacy policy</Link>.</p>
           </form>
         )}
       </div>
