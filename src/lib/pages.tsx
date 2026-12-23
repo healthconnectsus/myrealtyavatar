@@ -75,14 +75,14 @@ export const pages: Record<string, Page> = {
     body: (
       <>
         <h2>Asking prices, days, homes for sale and price cuts</h2>
-        <p>These come from Realtor.com’s monthly housing data and cover a whole metro area. They describe homes that are for sale, not what homes sold for. “Days for sale” is the median, and price cuts are the homes that lowered their price in the month as a share of homes for sale.</p>
+        <p>These come from Realtor.com’s monthly housing data and cover a whole metro area. They describe homes that are for sale, not what homes sold for. “Days for sale” is the median, and price cuts are the share of listings that lowered their price in the month, as Realtor.com reports it.</p>
         <h2>Home values</h2>
         <p>The change in value comes from the Federal Housing Finance Agency’s house price index, which follows the same homes over time. It comes out every quarter. For some areas there is no current index, so we leave it out.</p>
         <h2>Interest rates</h2>
         <p>Rates are the national weekly averages from Freddie Mac’s Primary Mortgage Market Survey.</p>
         <h2>Rents</h2>
         <p>The rent trend is the national rent index from the Bureau of Labor Statistics. The starting rent in the rent or buy comparison is an example that you replace with a real one.</p>
-        <p>All of these are retrieved from <a href="https://fred.stlouisfed.org">FRED, Federal Reserve Bank of St. Louis</a>, and refreshed twice a day. This site isn’t endorsed by the bank or by the organizations named here.</p>
+        <p>We check each publisher for new figures twice a day. Older history was retrieved from <a href="https://fred.stlouisfed.org">FRED, Federal Reserve Bank of St. Louis</a>. This site isn’t endorsed by the bank or by the organizations named here.</p>
         <h2>Who the market favors</h2>
         <p>We look at four signs: days on the market, homes for sale, price cuts, and asking price per square foot. Each one counts for buyers, for sellers or for neither. When one side leads by two or more, we say the market leans that way. It’s our own simple rule, not a forecast.</p>
         <h2>Sales near the sample home</h2>
