@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { limit, startSession } from "./account";
 import { one, query, transaction } from "./db";
-import type { Area, Stage } from "./desk-types";
+import type { Area, Role, Stage } from "./desk-types";
 import { findMe, openHome, Refused } from "./home";
 import { findAccount } from "./session";
 
@@ -138,7 +138,7 @@ async function build(member: string, agentMember: string | null) {
     );
     const line = (client_id: string, at: number, price: number, hold: string, days: number, more: Record<string, unknown> = {}) => ({ client_id, money_limit: 0, down: 20, musts: [], sent: { line: at, price, hold, at: ago(days) }, counter: null, answer: null, updated_at: ago(days), ...more });
     const others = clients.filter((client) => client.agency_id !== home && client.account_id).slice(0, 26);
-    await insert(db, "decision", [
+    await insert(db, "client_decision", [
       { ...line(mine, 0, 0, "open", 0), money_limit: 6400, sent: null, musts: [{ text: "A kitchen we can cook in from day one", met: true }, { text: "Room for a home office", met: true }, { text: "Less than 30 minutes to work", met: true }] },
       line(ids["Jonah and Mia Clarke"], 795000, 780000, "money", 1),
       line(ids["Walter Eriksen"], 872000, 890000, "money", 2),
@@ -174,11 +174,11 @@ export async function enterSandbox(area: Area) {
       sandbox = await build(opened.me, opened.agent);
     }
   }
-  const next = await one<{ id: string }>(
-    `select id from account where sandbox_id = $1 and role = $2 and status = 'active'
+  const next = await one<{ id: string; role: Role }>(
+    `select id, role from account where sandbox_id = $1 and role = $2 and status = 'active'
      order by agency_id is not distinct from (select agency_id from account where sandbox_id = $1 and email = 'you@example.com') desc, email = 'you@example.com' desc, created_at limit 1`,
     [sandbox, area],
   );
   if (!next) throw new Refused("The sample has changed too much. Sign out and open it again.", 409);
-  if (next.id !== now?.id) await startSession(next.id);
+  if (next.id !== now?.id) await startSession(next.id, next.role);
 }

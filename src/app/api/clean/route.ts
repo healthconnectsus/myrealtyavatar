@@ -9,4 +9,5 @@ export const GET = () =>
     await query("delete from sandbox where expires_at < now()");
     await query("delete from session where expires_at < now()");
     await query("delete from attempt where created_at < now() - interval '1 day'");
+    await query("delete from hit where since < now() - interval '1 day'");
   });

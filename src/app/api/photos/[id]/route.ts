@@ -1,4 +1,5 @@
 import { one } from "@/lib/db";
+import { readBody } from "@/lib/guard";
 import { addEvent, ownPage, Refused, requireMe, route, text, uuid } from "@/lib/home";
 
 type Context = { params: Promise<{ id: string }> };
@@ -22,7 +23,7 @@ export const PATCH = (request: Request, { params }: Context) =>
   route(async () => {
     await ownPage();
     const me = await requireMe();
-    const body = await request.json();
+    const body = await readBody(request);
     const id = uuid((await params).id);
     if (typeof body.room === "string") await one("update photo set room = $3 where id = $1 and home_id = $2 and (shared or member_id = $4)", [id, me.home_id, text(body.room, 40), me.id]);
     if (typeof body.shared === "boolean") {

@@ -1,12 +1,13 @@
 import { emailOk, limit } from "@/lib/account";
 import { query } from "@/lib/db";
 import { contactTopics } from "@/lib/desk-types";
+import { readBody } from "@/lib/guard";
 import { ownPage, Refused, route, text } from "@/lib/home";
 
 export const POST = (request: Request) =>
   route(async () => {
     await ownPage();
-    const body = await request.json();
+    const body = await readBody(request);
     const name = text(body.name, 60), email = text(body.email, 120), message = text(body.message, 2000);
     const topic = contactTopics.find((item) => item === body.topic);
     if (!name) throw new Refused("Add your name.");

@@ -1,5 +1,6 @@
 import { act, readDesk, requireAccount } from "@/lib/desk";
 import type { Area } from "@/lib/desk-types";
+import { readBody } from "@/lib/guard";
 import { ownPage, Refused, route } from "@/lib/home";
 
 export const GET = (request: Request) =>
@@ -12,6 +13,6 @@ export const GET = (request: Request) =>
 export const POST = (request: Request) =>
   route(async () => {
     await ownPage();
-    const result = await act(await requireAccount(), await request.json());
+    const result = await act(await requireAccount(), await readBody(request));
     return Array.isArray(result) ? { ok: true } : result;
   });

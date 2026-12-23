@@ -1,9 +1,10 @@
 import "server-only";
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual, type BinaryLike, type ScryptOptions } from "node:crypto";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { one, query } from "./db";
 import type { Role } from "./desk-types";
-import { Refused } from "./home";
+import { scramble, visitor } from "./guard";
+import { Refused } from "./refused";
 import { hashKey, SESSION } from "./session";
 
 const scrypt = (password: BinaryLike, salt: BinaryLike, options: ScryptOptions) =>
@@ -24,21 +25,23 @@ async function matches(password: string, stored: string) {
 /** Checked when no account fits, so that a wrong address takes as long as a wrong password. */
 const NOBODY = `${Buffer.alloc(16).toString("base64")}.${Buffer.alloc(32).toString("base64")}`;
 
-/** Refuses when one address does the same thing too often. */
-export async function limit(kind: string, perHour: number, extra = "") {
-  const address = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "local";
-  const who = hashKey(`${new Date().toISOString().slice(0, 10)} ${extra || address}`);
+/** Refuses when somebody does the same thing too often: one address, or whoever `who` names. */
+export async function limit(kind: string, perHour: number, who?: string) {
+  const key = who ? scramble(who) : await visitor();
   await query("delete from attempt where created_at < now() - interval '1 day'");
-  await query("insert into attempt (kind, who) values ($1, $2)", [kind, who]);
-  const row = await one<{ n: number }>("select count(*)::int as n from attempt where kind = $1 and who = $2 and created_at > now() - interval '1 hour'", [kind, who]);
+  await query("insert into attempt (kind, who) values ($1, $2)", [kind, key]);
+  const row = await one<{ n: number }>("select count(*)::int as n from attempt where kind = $1 and who = $2 and created_at > now() - interval '1 hour'", [kind, key]);
   if (row!.n > perHour) throw new Refused("Too many tries. Wait an hour and try again.", 429);
 }
 
-export async function startSession(account: string) {
+/** Super admins can reach everything, so they sign in again every day. */
+const hoursFor = (role: Role) => (role === "super" ? 12 : 14 * 24);
+
+export async function startSession(account: string, role: Role) {
   const key = randomBytes(32).toString("base64url");
   await query("delete from session where expires_at < now()");
-  await query("insert into session (token_hash, account_id) values ($1, $2)", [hashKey(key), account]);
-  (await cookies()).set(SESSION, key, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 14 * 86400 });
+  await query("insert into session (token_hash, account_id, expires_at) values ($1, $2, now() + $3 * interval '1 hour')", [hashKey(key), account, hoursFor(role)]);
+  (await cookies()).set(SESSION, key, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: hoursFor(role) * 3600 });
 }
 
 export async function endSession() {
@@ -50,7 +53,11 @@ export async function endSession() {
 
 export async function signIn(email: string, password: string) {
   await limit("signin", 30);
-  if (email) await limit("signin-email", 15, email.toLowerCase());
+  // The low limit is per address, so that a stranger cannot lock somebody out by guessing at their email.
+  if (email) {
+    await limit("signin-pair", 15, `${await visitor()} ${email.toLowerCase()}`);
+    await limit("signin-email", 300, email.toLowerCase());
+  }
   const found = await one<{ id: string; role: Role; pass_hash: string | null; open: boolean }>(
     `select a.id, a.role, a.pass_hash, a.status = 'active' and coalesce(g.status, 'active') = 'active' as open
      from account a left join agency g on g.id = a.agency_id where lower(a.email) = lower($1) and a.sandbox_id is null and a.email <> ''`,
@@ -59,8 +66,15 @@ export async function signIn(email: string, password: string) {
   const right = await matches(password.slice(0, 200), found?.pass_hash ?? NOBODY);
   if (!found || !right) throw new Refused("That email and password don’t match.", 401);
   if (!found.open) throw new Refused("This account is paused. Ask the person who invited you.", 403);
-  await startSession(found.id);
+  await startSession(found.id, found.role);
   return found.role;
+}
+
+/** Asks for the current password again, so that a borrowed session is not enough to take an account over. */
+export async function confirmPassword(account: string, password: unknown) {
+  await limit("confirm", 10, account);
+  const row = await one<{ pass_hash: string | null }>("select pass_hash from account where id = $1", [account]);
+  if (!(await matches(typeof password === "string" ? password.slice(0, 200) : "", row?.pass_hash ?? NOBODY))) throw new Refused("That isn’t your current password.", 403);
 }
 
 /** Makes a one-time link for choosing a password. Only its hash is kept. */
@@ -96,6 +110,6 @@ export async function acceptInvite(key: string, name: string, email: string, pas
   if (!done) throw new Refused("This link was already used.", 409);
   await query("delete from session where account_id = $1", [invite.id]);
   await query("update client set name = $2 where account_id = $1", [invite.id, name]);
-  await startSession(invite.id);
+  await startSession(invite.id, invite.role);
   return invite.role;
 }

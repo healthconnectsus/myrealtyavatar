@@ -79,7 +79,7 @@ create index on task (client_id);
 
 -- What a client needs in order to say yes. The limit and the wish list stay with the client;
 -- only "sent" (the line, the price and what sets it) is shown to the agency.
-create table decision (
+create table client_decision (
   client_id uuid primary key references client on delete cascade,
   side text not null default 'buyer' check (side in ('buyer', 'seller')),
   money_limit integer not null default 0 check (money_limit between 0 and 999999999),

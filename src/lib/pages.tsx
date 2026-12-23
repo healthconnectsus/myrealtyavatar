@@ -169,7 +169,7 @@ export const pages: Record<string, Page> = {
         <h2>Who can see it</h2>
         <ul>
           <li><b>Private notes and photos:</b> not shown to anyone else on your team.</li>
-          <li><b>Shared items:</b> everyone who joined with your invitation link. Anyone who has that link can join, so send it with care.</li>
+          <li><b>Shared items:</b> everyone who joined with your invitation link. Anyone who has that link can join, so send it with care. The person who opened the home can make a new link or remove somebody.</li>
           <li><b>Your agency,</b> if one invited you: your home’s details, your plan, and the notes, photos and updates you share. It can’t see your private notes or photos.</li>
           <li><b>A published presentation:</b> anyone who has its link, including the price and the mortgage payoff, until you take it offline.</li>
           <li><b>We</b> can access stored data when we need to run, repair or protect the site.</li>
@@ -204,7 +204,7 @@ export const pages: Record<string, Page> = {
           <thead><tr><th>Name</th><th>What it does</th><th>How long</th></tr></thead>
           <tbody>
             <tr><td>mra_key</td><td>A cookie that opens your demo home, set when you open one or join a team</td><td>14 days</td></tr>
-            <tr><td>mra_session</td><td>A cookie that keeps you signed in to a dashboard, set when you sign in or open a sample dashboard</td><td>14 days</td></tr>
+            <tr><td>mra_session</td><td>A cookie that keeps you signed in to a dashboard, set when you sign in or open a sample dashboard</td><td>14 days, or 12 hours for the people who run the site</td></tr>
             <tr><td>advisor</td><td>Browser storage that remembers which advisor you picked. It isn’t sent to us.</td><td>Until you clear it</td></tr>
           </tbody>
         </table></div>

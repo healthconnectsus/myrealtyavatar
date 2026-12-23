@@ -213,7 +213,7 @@ export function AdminTeam({ desk, tools }: Props) {
             <section key={person.id} className="card person">
               <div className="who"><Face name={person.name} photo={person.photo} /><span><b>{person.name}{person.id === desk.me.id && " (you)"}</b><small>{roleName[person.role]}</small></span><Status status={person.status} /></div>
               <ul className="fact-list"><li><span>Active clients</span><b>{clients.filter((client) => client.stage !== "closed").length}</b></li><li><span>Closed</span><b>{clients.filter((client) => client.stage === "closed").length}</b></li><li><span>Last seen</span><b>{person.seen_at ? ago(person.seen_at) : "Not yet"}</b></li></ul>
-              {boss && person.id !== desk.me.id && (
+              {boss && person.role === "agent" && (
                 <div className="person-do">
                   {person.status !== "suspended" && <button className="quiet" onClick={async () => { const link = await tools.act({ do: "person.link", id: person.id }); if (link) setMade({ name: person.name, link: link.link ?? null }); }}>{person.status === "invited" ? "New invitation link" : "Password link"}</button>}
                   <button className="quiet" onClick={() => tools.act({ do: "person.access", id: person.id, on: person.status === "suspended" }, person.status === "suspended" ? `${person.name} can sign in again` : `${person.name} can’t sign in any more`)}>{person.status === "suspended" ? "Let back in" : "Suspend"}</button>

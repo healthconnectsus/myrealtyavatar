@@ -227,7 +227,7 @@ function Account({ desk, tools }: { desk: UserDesk | AdminDesk | SuperDesk; tool
         <p className="sub">You sign in as {desk.me.email}.</p>
       </Card>
       <Card title="Password">
-        {desk.me.sandbox ? <p className="sub">This is a sample account, so it has no password. Everything in the sample is deleted when you leave it, or after 14 days.</p> : <Form button="Change password" fields={[{ name: "password", label: "New password", type: "password", wide: true, hint: "At least 10 characters. Other devices are signed out." }]} onSend={(values) => tools.act({ do: "me.update", name: desk.me.name, ...values }, "Password changed")} />}
+        {desk.me.sandbox ? <p className="sub">This is a sample account, so it has no password. Everything in the sample is deleted when you leave it, or after 14 days.</p> : <Form button="Change password" fields={[{ name: "current", label: "Current password", type: "password", wide: true }, { name: "password", label: "New password", type: "password", wide: true, hint: "At least 10 characters. Other devices are signed out." }]} onSend={(values) => tools.act({ do: "me.update", name: desk.me.name, ...values }, "Password changed")} />}
       </Card>
     </div>
   );

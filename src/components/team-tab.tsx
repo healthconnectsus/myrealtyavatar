@@ -53,6 +53,7 @@ export function TeamTab({ home, tools }: { home: HomeState; tools: Tools }) {
           <b>Bring in your partner, your agent or your lender</b>
           <p>Scan this with your phone to try it: record a note there and watch it arrive here. Anyone with the link can join.</p>
           <div className="row"><button className="btn hot" onClick={() => copy(link, tools, "Invitation link copied")}><Icon name="link" />Copy the link</button>
+            {home.me.is_owner && <button className="link" onClick={() => tools.act(() => call("/api/home", "PATCH", { newInvite: true }), "New link ready. The old one no longer works.")}>Make a new link</button>}
             {alerts === "default" && <button className="btn" onClick={async () => setAlerts(await Notification.requestPermission())}><Icon name="bell" />Alert me</button>}
             {alerts === "granted" && <span className="hint">Alerts are on while this page is open.</span>}
           </div>
@@ -60,7 +61,8 @@ export function TeamTab({ home, tools }: { home: HomeState; tools: Tools }) {
       </div>
       <ul className="people">
         {home.members.map((member) => (
-          <li key={member.id}><Face member={member} /><span><b>{member.name}{member.me && member.name !== "You" ? " (you)" : ""}</b>{member.sample ? `${member.role}, sample teammate` : member.online ? "Here now" : member.role || "Away"}</span></li>
+          <li key={member.id}><Face member={member} /><span><b>{member.name}{member.me && member.name !== "You" ? " (you)" : ""}</b>{member.sample ? `${member.role}, sample teammate` : member.online ? "Here now" : member.role || "Away"}
+            {home.me.is_owner && !member.me && !member.sample && !member.agent && <button className="link" onClick={() => confirm(`Remove ${member.name} from the team? What they shared stays, and the invitation link changes.`) && tools.act(() => call(`/api/members/${member.id}`, "DELETE"), `${member.name} no longer has access`)}>Remove</button>}</span></li>
         ))}
       </ul>
       {home.me.name === "You" && (
