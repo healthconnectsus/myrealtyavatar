@@ -2,9 +2,10 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { advisor, lineText, type LineKey } from "@/lib/advisors";
+import { avatarElement, hideStop, official, SERVICE, type AvatarElement } from "@/lib/avatar";
 import type { AdvisorId } from "@/lib/types";
 
-/** The player from My Avatar and Me (public/avatar/player.js). */
+/** The site's own copy of the player (public/avatar/player.js), for addresses the kit does not list. */
 type Player = {
   load(pack: unknown): Promise<boolean>;
   setScene(url: string | null): Promise<void>;
@@ -38,7 +39,7 @@ function script(src: string) {
 /** Two clear pixels: with this as the scene the advisor stands free, in front of whatever the page shows. */
 export const NO_ROOM = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAC0lEQVR4nGNgQAcAABIAAXfx+gAAAAAASUVORK5CYII=";
 
-export type StageHandle = { say(key: LineKey): Promise<boolean>; stop(): void; mood(state: "listening" | "thinking" | null): void };
+export type StageHandle = { say(key: LineKey): Promise<boolean>; answer(text: string, sound?: string): Promise<boolean>; stop(): void; mood(state: "listening" | "thinking" | null): void };
 
 /** The living advisor. The portrait shows at once; the moving face replaces it when it has loaded. */
 export function Stage({ who, scene, muted = false, onLine, ref }: {
@@ -50,12 +51,33 @@ export function Stage({ who, scene, muted = false, onLine, ref }: {
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<Player | null>(null);
+  const holder = useRef<HTMLDivElement>(null);
+  const element = useRef<AvatarElement | null>(null);
   const [live, setLive] = useState<AdvisorId | null>(null);
   const run = useRef(0);
 
   useEffect(() => {
     let gone = false;
+    let mine: AvatarElement | null = null;
     (async () => {
+      if (await official()) {
+        try {
+          await script(`${SERVICE}/myavatar.js`);
+          if (gone || !holder.current) return;
+          mine = avatarElement(who, scene === NO_ROOM ? "clear" : scene);
+          holder.current.append(mine);
+          hideStop(mine);
+          await mine.load();
+          if (gone) return;
+          element.current = mine;
+          return setLive(who);
+        } catch (error) {
+          console.warn(error);
+          mine?.remove();
+          mine = null;
+          if (gone) return;
+        }
+      }
       await script("/avatar/player.js");
       await script(`/avatar/${who}.js`);
       const page = window as Page;
@@ -69,8 +91,13 @@ export function Stage({ who, scene, muted = false, onLine, ref }: {
     })().catch((error) => console.warn(error)); // without WebGL the portrait stays, and the voice still plays
     return () => {
       gone = true;
+      if (!mine) return;
+      mine.stop?.();
+      mine.remove();
+      element.current = null;
+      setLive(null);
     };
-  }, [who]);
+  }, [who, scene]);
 
   useEffect(() => {
     if (live) player.current?.setScene(scene).catch(() => {});
@@ -80,6 +107,7 @@ export function Stage({ who, scene, muted = false, onLine, ref }: {
   const stop = () => {
     run.current++;
     player.current?.stop();
+    element.current?.stop();
     audio.current?.pause();
     onLine?.(null);
   };
@@ -88,17 +116,15 @@ export function Stage({ who, scene, muted = false, onLine, ref }: {
     audio.current?.pause();
   }, []);
 
-  useImperativeHandle(ref, () => ({
-    async say(key) {
+  const speak = async (text: string, sound?: string) => {
       stop();
       const mine = run.current;
-      const text = lineText(who, key);
-      const sound = `/voices/${who}-${key}.mp3`;
       onLine?.(text);
       let done = true;
       try {
-        if (player.current && live === who) done = await player.current.say(text, muted ? undefined : sound);
-        else if (!muted) {
+        if (element.current) done = await element.current.say(text, muted ? undefined : sound);
+        else if (player.current && live === who) done = await player.current.say(text, muted ? undefined : sound);
+        else if (!muted && sound) {
           const tag = (audio.current = new Audio(sound));
           await tag.play();
           await new Promise((resolve) => (tag.onended = tag.onpause = tag.onerror = resolve));
@@ -108,19 +134,26 @@ export function Stage({ who, scene, muted = false, onLine, ref }: {
       }
       if (mine === run.current) onLine?.(null);
       return done && mine === run.current;
-    },
+  };
+
+  useImperativeHandle(ref, () => ({
+    say: (key) => speak(lineText(who, key), `/voices/${who}-${key}.mp3`),
+    answer: speak,
     stop,
     mood(state) {
-      if (!player.current) return;
-      player.current.listening = state === "listening";
-      player.current.thinking = state === "thinking";
+      const face = element.current?.av ?? player.current;
+      if (!face) return;
+      face.listening = state === "listening";
+      face.thinking = state === "thinking";
     },
   }));
 
   return (
     <div className="stage" style={scene ? { backgroundImage: `url(${scene})` } : undefined}>
       {live !== who && <img className="stage-still" src={`/avatar/${who}.webp`} alt={`${advisor(who).name}, AI real estate advisor`} />}
-      <canvas ref={canvas} className={live === who ? "on" : ""} role="img" aria-label={`${advisor(who).name}, AI real estate advisor`} />
+      <div ref={holder} className={`stage-live ${live === who ? "on" : ""}`} />
+      {scene === NO_ROOM && <span className="stage-ai">AI avatar</span>}
+      <canvas ref={canvas} className={live === who && !element.current ? "on" : ""} role="img" aria-label={`${advisor(who).name}, AI real estate advisor`} />
     </div>
   );
 }

@@ -3,25 +3,29 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { lineText } from "@/lib/advisors";
 import { exampleRent } from "@/lib/decide";
-import { complete, facts, lineFor, modeOf, placeName, readVisit, replyTo, sideNames, sides, startingNumbers, worries, worryOf, type Side, type Step, type Visit } from "@/lib/greet";
+import { aboutVisit, complete, facts, lineFor, modeOf, placeName, readVisit, replyTo, sideNames, sides, startingNumbers, worries, worryOf, type Side, type Step, type Visit } from "@/lib/greet";
 import { areas, type Market } from "@/lib/market";
 import { money, short } from "@/lib/money";
 import type { AdvisorId } from "@/lib/types";
 import { Icon } from "./icon";
 import { Loading } from "./market-parts";
+import { Talk } from "./talk";
 import type { MarketView } from "./use-market";
 
 export type Going = "walk" | "ask";
 
 /** The first conversation: how can I help, where, how much, what matters. Each answer is one tap, and nothing is sent anywhere. */
-export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, tally, busy, problem }: {
+export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, onAnswer, onThinking, muted, tally, busy, problem }: {
   who: AdvisorId;
   name: string;
   view: MarketView;
   say: (step: Step, side?: Side) => void;
   onVisit: (visit: Visit, step: Step) => void;
   onGo: (visit: Visit, to: Going) => void;
-  onQuestion: (text: string) => void;
+  onQuestion: (text: string) => Promise<boolean>;
+  onAnswer: (text: string, sound?: string) => void;
+  onThinking: (on: boolean) => void;
+  muted: boolean;
   tally: ReactNode;
   busy: boolean;
   problem: string;
@@ -51,6 +55,21 @@ export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, tally
     requestAnimationFrame(() => title.current?.focus({ preventScroll: true }));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  /** Typed questions are answered here, aloud. Where that service is not available, the demo home answers them. */
+  const talk = async () => {
+    const text = question.trim();
+    if (!text || !(await onQuestion(text))) return;
+    setStep("talk");
+    onVisit(visit, "talk");
+    requestAnimationFrame(() => title.current?.focus({ preventScroll: true }));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const askBox = (hint: string) => (
+    <form className="greet-ask" onSubmit={(event) => { event.preventDefault(); talk(); }}>
+      <input value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={400} aria-label="Your question" placeholder={hint} />
+      <button className="round" aria-label="Ask" disabled={!question.trim()}><Icon name="send" /></button>
+    </form>
+  );
   const choose = (side: Side) => {
     // Another side asks other questions, so the old worry no longer fits.
     const worry = modeOf(side) === modeOf(visit.side) ? visit.worry : undefined;
@@ -74,7 +93,7 @@ export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, tally
   const [area, setArea] = useState(view.area);
   const reply = step === "answer" && market ? replyTo(visit, market) : null;
   const worry = worryOf(visit);
-  const heading = step === "hello" ? "How may I help you?" : reply ? reply.title : lineText(who, lineFor(step, visit.side));
+  const heading = step === "hello" ? "How may I help you?" : step === "talk" ? "Ask me anything" : reply ? reply.title : lineText(who, lineFor(step, visit.side));
 
   const trail: [Step, string][] = [];
   if (step !== "hello" && step !== "back") {
@@ -93,11 +112,15 @@ export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, tally
       {step === "hello" && (
         <>
           <div className="picks">{sides.map(([id, text]) => <button key={id} onClick={() => choose(id)}>{text}</button>)}</div>
-          <form className="greet-ask" onSubmit={(event) => { event.preventDefault(); if (question.trim()) onQuestion(question.trim()); }}>
-            <input value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={240} aria-label="Your question" placeholder="Or ask me a question" />
-            <button className="round" aria-label="Ask" disabled={!question.trim()}><Icon name="send" /></button>
-          </form>
+          {askBox("Or ask me a question")}
           <p className="greet-small">No account, no phone number. You decide, I bring the numbers.</p>
+        </>
+      )}
+
+      {step === "talk" && (
+        <>
+          <Talk first={question} about={aboutVisit(visit)} muted={muted} onAnswer={onAnswer} onThinking={onThinking} />
+          {complete(visit) ? <div className="picks small"><button onClick={() => go("answer")}>Back to my numbers</button></div> : <div className="picks small">{sides.slice(0, 2).map(([id, text]) => <button key={id} onClick={() => choose(id)}>{text}</button>)}</div>}
         </>
       )}
 
@@ -138,6 +161,7 @@ export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, tally
               <button className="link" disabled={busy} onClick={() => onGo(visit, "ask")}>Work on this number first</button>
             )}
             {problem && <p className="error" role="alert">{problem}</p>}
+            {askBox("Or ask me about this")}
           </div>
         </div>
       ) : <Loading failed={view.failed} />)}

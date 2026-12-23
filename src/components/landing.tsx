@@ -7,6 +7,7 @@ import { advisor, advisors } from "@/lib/advisors";
 import { areas, dayName, last, type Market } from "@/lib/market";
 import { job, money, short } from "@/lib/money";
 import { homeFrom, isOurs, lineFor, modeOf, worryOf, type Step, type Visit } from "@/lib/greet";
+import { official } from "@/lib/avatar";
 import type { AdvisorId, HomeState, Work } from "@/lib/types";
 import { Clip } from "./clip";
 import { Greeter, type Going } from "./greeter";
@@ -111,7 +112,7 @@ export function Landing({ first }: { first: Market }) {
       <div className="guide"><Stage ref={stage} who={who} scene={NO_ROOM} muted={muted} onLine={setLine} /></div>
       <main className="slab">
         <div className="hear">
-          <button onClick={() => (line ? stage.current?.stop() : stage.current?.say(lineFor(step, visit.side)))}><Icon name={line ? "stop" : "play"} />{line ? "Stop" : `Hear ${now.name}`}</button>
+          <button onClick={() => (line ? stage.current?.stop() : stage.current?.say(lineFor(step === "talk" ? "hello" : step, visit.side)))}><Icon name={line ? "stop" : "play"} />{line ? "Stop" : `Hear ${now.name}`}</button>
           <button aria-pressed={muted} aria-label={muted ? "Turn the voice on" : "Turn the voice off"} onClick={() => { if (!muted) stage.current?.stop(); setMuted(!muted); }}><Icon name={muted ? "mute" : "sound"} /></button>
         </div>
         <Greeter
@@ -126,7 +127,15 @@ export function Landing({ first }: { first: Market }) {
             if (told.side) setSide(modeOf(told.side));
           }}
           onGo={goIn}
-          onQuestion={(text) => { sessionStorage.setItem("ask", text); router.push(start); }}
+          onQuestion={async (text) => {
+            if (await official()) return true;
+            sessionStorage.setItem("ask", text);
+            router.push(start);
+            return false;
+          }}
+          onAnswer={(text, sound) => stage.current?.answer(text, sound)}
+          onThinking={(on) => { if (on) stage.current?.stop(); stage.current?.mood(on ? "thinking" : null); }}
+          muted={muted}
           tally={<p className="tally" aria-live="polite">{works.length ? <>Spend <b>{money(sum.cost)}</b>, add <b>{money(sum.adds)}</b></> : "Nothing picked yet"}</p>}
           busy={busy}
           problem={problem}

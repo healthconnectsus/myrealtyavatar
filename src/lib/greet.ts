@@ -6,7 +6,7 @@ import type { Mode } from "./types";
 
 export type Side = "buy" | "sell" | "both" | "think";
 export type Worry = "afford" | "time" | "rent" | "offer" | "keep" | "fix" | "list";
-export type Step = "hello" | "back" | "where" | "price" | "worry" | "answer";
+export type Step = "hello" | "back" | "where" | "price" | "worry" | "answer" | "talk";
 /** What a visitor told us. It stays in their own browser until they walk in. */
 export type Visit = { side?: Side; area?: string; price?: number; owe?: number; sqft?: number; rent?: number; worry?: Worry };
 
@@ -129,6 +129,14 @@ export function homeFrom(visit: Visit) {
   if (!visit.price || !visit.area || !visit.sqft) return null;
   return { mode, property: { address: names[mode], city: areas.find((item) => item.id === visit.area)!.name, price: visit.price, beds: 0, baths: 0, sqft: visit.sqft, payoff: mode === "seller" ? (visit.owe ?? 0) : 0 } };
 }
+/** The visitor's situation in one sentence, for the persona. */
+export function aboutVisit(visit: Visit) {
+  const doing = { buy: "I'm buying", sell: "I'm selling", both: "I'm selling my home and buying another", think: "I'm not sure yet whether to buy or sell" };
+  if (!visit.side) return "";
+  const city = visit.area && visit.area !== "US" ? ` in ${areas.find((item) => item.id === visit.area)!.name}` : "";
+  return `${doing[visit.side]}${city}.${visit.price ? ` The price is about ${money(visit.price)}.` : ""}`;
+}
+
 /** Only a home we filled in ourselves may be filled in again. */
 export const isOurs = (home: { address: string; is_sample: boolean }) => home.is_sample || Object.values(names).includes(home.address);
 

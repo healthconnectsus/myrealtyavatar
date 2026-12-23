@@ -23,7 +23,7 @@ export const pages: Record<string, Page> = {
         <h2>Who we are</h2>
         <p>MyRealtyAvatar is made by {operator}, which creates talking avatars.</p>
         <h2>Where it stands today</h2>
-        <p>This site is a working demo. Notes, photos, team updates and presentations are real and saved. The advisors’ answers are prepared in advance, and the sample home is made up. <Link href="/ai">Read how we use AI</Link>.</p>
+        <p>This site is a working demo. Notes, photos, team updates and presentations are real and saved. Most of the advisors’ answers are prepared in advance, live ones are marked, and the sample home is made up. <Link href="/ai">Read how we use AI</Link>.</p>
       </>
     ),
   },
@@ -105,8 +105,8 @@ export const pages: Record<string, Page> = {
       <>
         <h2>The advisors aren’t people</h2>
         <p>Nina, Mateo, Amara and Aiko are AI avatars. Their faces and voices are made by a computer. The sample teammates Emma and Daniel are made up too.</p>
-        <h2>The answers are prepared</h2>
-        <p>In this demo, your question is matched to a topic and the advisor gives an answer written in advance. Your question isn’t sent to an AI model and isn’t saved. If that changes, we’ll update this page and the <Link href="/privacy">privacy policy</Link> first.</p>
+        <h2>Some answers are live, most are prepared</h2>
+        <p>When you type a question to the advisor on the front page, an AI model writes the answer and a computer voice says it. It can make mistakes, so check anything important. Inside the demo home, your question is matched to a topic and the advisor gives an answer written in advance. Those questions aren’t sent to an AI model. If that changes, we’ll update this page and the <Link href="/privacy">privacy policy</Link> first.</p>
         <h2>We don’t train AI on what you add</h2>
         <p>Your notes, recordings, photos and messages aren’t used to train AI models, and your recorded voice isn’t copied or imitated.</p>
         <h2>What the advisor can’t do</h2>
@@ -166,7 +166,8 @@ export const pages: Record<string, Page> = {
           <li><b>Messages from the contact form,</b> with the name and email address you give.</li>
           <li><b>A scrambled version of your internet address,</b> kept for one to two days to stop abuse.</li>
         </ul>
-        <p>Photos are made smaller in your browser before they are sent, which removes location and camera data. Questions you ask an advisor are answered in your browser and aren’t saved.</p>
+        <p>Photos are made smaller in your browser before they are sent, which removes location and camera data. Questions you ask inside the demo home are answered in your browser and aren’t saved.</p>
+        <p><b>Questions you type on the front page</b> go to My Avatar and Me, the service that runs our advisors, together with the last few messages and what you told the advisor about your plans. It sends them to DeepSeek, which writes the answer, and sends the answer to a speech service, which makes the voice. We don’t save the conversation on this site. Please leave out names, account numbers and other private details.</p>
         <h2>Who can see it</h2>
         <ul>
           <li><b>Private notes and photos:</b> not shown to anyone else on your team.</li>
@@ -177,7 +178,7 @@ export const pages: Record<string, Page> = {
           <li><b>We</b> can access stored data when we need to run, repair or protect the site.</li>
         </ul>
         <h2>Companies that help us run the site</h2>
-        <p>Vercel hosts the site and Neon hosts the database. Data is processed in the United States. As the host, Vercel also handles technical data such as internet addresses and request logs.</p>
+        <p>Vercel hosts the site and Neon hosts the database. Data is processed in the United States. My Avatar and Me (myavatarandme.com) delivers the advisors’ moving pictures and live answers, so it receives your internet address and counts how often an advisor is shown and speaks. DeepSeek writes the live answers. As the host, Vercel also handles technical data such as internet addresses and request logs.</p>
         <p>We don’t sell your data, show ads, or use advertising or analytics trackers. We may disclose data if the law requires it.</p>
         <h2>How long we keep it</h2>
         <p>A demo home closes 14 days after it was opened, and everything in it is deleted within about a day after that. Copies in the database provider’s backups can remain for a short time longer. The sample dashboards are deleted when you leave them, or after 14 days.</p>
@@ -208,6 +209,7 @@ export const pages: Record<string, Page> = {
             <tr><td>mra_key</td><td>A cookie that opens your demo home, set when you open one or join a team</td><td>14 days</td></tr>
             <tr><td>mra_session</td><td>A cookie that keeps you signed in to a dashboard, set when you sign in or open a sample dashboard</td><td>14 days, or 12 hours for the people who run the site</td></tr>
             <tr><td>visit</td><td>Browser storage that remembers what you told the advisor on the front page, so you can pick up where you left off. We get these answers only when you walk into the demo home with them.</td><td>Until you start fresh or clear it</td></tr>
+            <tr><td>myavatar-1</td><td>Browser storage that keeps the advisors’ picture files, so they load faster next time</td><td>Until you clear it</td></tr>
             <tr><td>advisor</td><td>Browser storage that remembers which advisor you picked. It isn’t sent to us.</td><td>Until you clear it</td></tr>
           </tbody>
         </table></div>
