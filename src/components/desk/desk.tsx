@@ -8,10 +8,11 @@ import { advisor } from "@/lib/advisors";
 import { call } from "../use-home";
 import { AdminActivity, AdminAdvisor, adminAlerts, AdminClients, AdminOverview, AdminTeam } from "./admin-pages";
 import { Glyph, type GlyphName } from "./glyph";
+import { Round, roundOf } from "./round";
 import { SuperAdvisors, SuperAgencies, superAlerts, SuperAnalytics, SuperInquiries, SuperOverview, SuperSystem, SuperUsers } from "./super-pages";
 import { Card, count, Face, Form, type Alert, type Tools } from "./ui";
 import { useDesk } from "./use-desk";
-import { advisorOf, tool, userAlerts, UserHomes, UserNumbers, UserOverview, UserPlan } from "./user-pages";
+import { advisorOf, tool, userAlerts, UserArea } from "./user-pages";
 
 type Item = { name: string; href: string; glyph: GlyphName; badge?: number };
 type Page = { title: string; sub?: string; body: ReactNode };
@@ -19,18 +20,18 @@ export const sampleRoles: [Area, string][] = [["user", "Buyer or seller"], ["adm
 
 const account: Item = { name: "My account", href: "/account", glyph: "person" };
 function navOf(desk: Data): [string, Item[]][] {
-  const at = (area: Area, items: Item[]) => items.map((item) => ({ ...item, href: item.href.startsWith("/home") ? item.href : `${areaPath[area]}${item.href}` }));
+  const at = (area: Area, items: Item[]) => items.map((item) => ({ ...item, href: item.href.startsWith("/home?") ? item.href : `${areaPath[area]}${item.href}` }));
   if (desk.area === "user") {
     const open = desk.tasks.filter((task) => !task.done_at).length;
     return [
-      ["My decision", at("user", [{ name: "Overview", href: "", glyph: "home" }, { name: "Homes", href: "/homes", glyph: "compare" }, { name: "Numbers", href: "/numbers", glyph: "calc" }, { name: "Plan", href: "/plan", glyph: "plan", badge: open }])],
+      ["My decision", at("user", [{ name: "Overview", href: "", glyph: "home" }, { name: "Decide", href: "/decide", glyph: "scale", badge: desk.decision.counter && !desk.decision.answer ? 1 : 0 }, { name: "Market", href: "/market", glyph: "chart" }, { name: "Homes", href: "/homes", glyph: "compare" }, { name: "Numbers", href: "/numbers", glyph: "calc" }, { name: "Plan", href: "/plan", glyph: "plan", badge: open }])],
       [`With ${advisor(advisorOf(desk)).name}`, at("user", [{ name: "Talk", href: tool(desk, "talk"), glyph: "talk" }, { name: "Notes", href: tool(desk, "notes"), glyph: "mic" }, { name: "Photos", href: tool(desk, "photos"), glyph: "photo" }, { name: "Team", href: tool(desk, "team"), glyph: "people" }, { name: "Presentation", href: tool(desk, "deck"), glyph: "deck" }])],
       ["My space", at("user", [account])],
     ];
   }
   if (desk.area === "admin")
     return [
-      ["Agency", at("admin", [{ name: "Overview", href: "", glyph: "home" }, { name: "Clients", href: "/clients", glyph: "people", badge: adminAlerts(desk).length }, { name: "Activity", href: "/activity", glyph: "pulse" }, { name: "Team", href: "/team", glyph: "building" }])],
+      ["Agency", at("admin", [{ name: "Overview", href: "", glyph: "home" }, { name: "Morning round", href: "/round", glyph: "round", badge: roundOf(desk).length }, { name: "Clients", href: "/clients", glyph: "people", badge: adminAlerts(desk).length }, { name: "Activity", href: "/activity", glyph: "pulse" }, { name: "Team", href: "/team", glyph: "building" }])],
       ["My advisor", at("admin", [{ name: "Advisor", href: "/advisor", glyph: "face" }])],
       ["My space", at("admin", [account])],
     ];
@@ -44,16 +45,14 @@ const alertsOf = (desk: Data): Alert[] => (desk.area === "user" ? userAlerts(des
 
 function pageOf(desk: Data, page: string, query: URLSearchParams, tools: Tools): Page | null {
   if (page === "account") return { title: "My account", body: <Account desk={desk} tools={tools} /> };
-  if (desk.area === "user")
-    return ({
-      "": { title: "Overview", sub: desk.agency?.greeting, body: <UserOverview desk={desk} tools={tools} /> },
-      homes: { title: "Homes", body: <UserHomes desk={desk} tools={tools} /> },
-      numbers: { title: "Numbers", body: <UserNumbers key={`${desk.home.property.mode} ${desk.home.property.price}`} desk={desk} /> },
-      plan: { title: "Plan", body: <UserPlan desk={desk} tools={tools} /> },
-    } as Record<string, Page>)[page];
+  if (desk.area === "user") {
+    const title = ({ "": "Overview", decide: "Decide", market: "Market", homes: "Homes", numbers: "Numbers", plan: "Plan" } as Record<string, string>)[page];
+    return title ? { title, sub: desk.agency?.greeting, body: <UserArea desk={desk} tools={tools} page={page} /> } : null;
+  }
   if (desk.area === "admin")
     return ({
       "": { title: "Overview", sub: desk.agency.name, body: <AdminOverview desk={desk} tools={tools} /> },
+      round: { title: "Morning round", body: <Round desk={desk} tools={tools} /> },
       clients: { title: "Clients", body: <AdminClients desk={desk} tools={tools} open={query.get("c")} /> },
       activity: { title: "Activity", body: <AdminActivity desk={desk} /> },
       team: { title: "Team", body: <AdminTeam desk={desk} tools={tools} /> },
@@ -174,7 +173,7 @@ export function Desk({ area }: { area: Area }) {
             </div>
           </div>
         </header>
-        <main id="page" className="page" key={page}>
+        <main id="page" className="page">
           {shown?.sub && page === "" && <p className="page-sub">{shown.sub}</p>}
           {shown?.body ?? <section className="card"><p className="empty">There’s nothing at this address. Pick a page from the menu.</p></section>}
         </main>

@@ -77,6 +77,20 @@ create table task (
 );
 create index on task (client_id);
 
+-- What a client needs in order to say yes. The limit and the wish list stay with the client;
+-- only "sent" (the line, the price and what sets it) is shown to the agency.
+create table decision (
+  client_id uuid primary key references client on delete cascade,
+  side text not null default 'buyer' check (side in ('buyer', 'seller')),
+  money_limit integer not null default 0 check (money_limit between 0 and 999999999),
+  down integer not null default 20 check (down between 0 and 100),
+  musts jsonb not null default '[]',
+  sent jsonb,
+  counter jsonb,
+  answer text check (answer in ('go', 'hold')),
+  updated_at timestamptz not null default now()
+);
+
 create table shortlist (
   id uuid primary key default gen_random_uuid(),
   client_id uuid not null references client on delete cascade,

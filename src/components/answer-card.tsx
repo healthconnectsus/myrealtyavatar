@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { checklist, shots, type CardKind } from "@/lib/expert";
+import { dayName, last, saleRate, type Market } from "@/lib/market";
 import { catalogue, money, payment, SAMPLE_RATE, takeHome } from "@/lib/money";
 import type { Property } from "@/lib/types";
+import { AgainstArea, Leaning, Loading, marketNote, NoteButton, Rates, RentBuy, Sales, Sources } from "./market-parts";
 
 function Range({ label, value, set, min, max, step, show }: { label: string; value: number; set: (value: number) => void; min: number; max: number; step: number; show: string }) {
   return (
@@ -16,15 +18,23 @@ function Range({ label, value, set, min, max, step, show }: { label: string; val
 
 const Row = ({ name, value, strong }: { name: string; value: string; strong?: boolean }) => <div className={strong ? "strong" : ""}><dt>{name}</dt><dd>{value}</dd></div>;
 
-export function AnswerCard({ kind, home, onTab, onNote }: { kind: CardKind; home: Property; onTab: (tab: "value" | "team" | "photos") => void; onNote: (title: string, body: string) => void }) {
+export function AnswerCard({ kind, home, market, failed, onTab, onNote }: { kind: CardKind; home: Property; market: Market | null; failed: boolean; onTab: (tab: "value" | "team" | "photos" | "market") => void; onNote: (title: string, body: string) => void }) {
   const per = home.price / home.sqft;
-  const [comps, setComps] = useState(Math.round(per * 0.97));
+  const [comps, setComps] = useState(Math.round(home.is_sample ? saleRate() : per * 0.97));
   const [down, setDown] = useState(20);
-  const [rate, setRate] = useState(SAMPLE_RATE);
+  const latest = market ? last(market.national.rate30) : undefined;
+  const [ownRate, setRate] = useState<number | null>(null);
+  const rate = ownRate ?? latest?.[1] ?? SAMPLE_RATE;
   const [fee, setFee] = useState(5);
   const [ticked, setTicked] = useState<string[]>([]);
   const [wants, setWants] = useState(["", "", ""]);
 
+  const more = <button className="btn" onClick={() => onTab("market")}>See the whole market</button>;
+  if (kind === "market")
+    return <div className="answer">{market ? <><Leaning market={market} mode={home.mode} /><Sources market={market} /><div className="row">{more}<NoteButton onClick={() => onNote("Market figures", marketNote(market, home))} /></div></> : <Loading failed={failed} />}</div>;
+  if (kind === "sales") return <div className="answer"><Sales home={home} />{more}</div>;
+  if (kind === "rates") return <div className="answer">{market && latest ? <Rates market={market} home={home} /> : <Loading failed={failed} />}</div>;
+  if (kind === "rent") return <div className="answer"><RentBuy market={market} home={home} /></div>;
   if (kind === "price") {
     const fair = comps * home.sqft;
     const gap = home.price - fair;
@@ -36,7 +46,9 @@ export function AnswerCard({ kind, home, onTab, onNote }: { kind: CardKind; home
           <Row name="At the nearby rate" value={money(fair)} />
           <Row strong name={gap >= 0 ? "Above the neighbors by" : "Below the neighbors by"} value={money(Math.abs(gap))} />
         </dl>
-        <p className="hint">This demo has no live sales data. Take the rate from three recent sales of a similar size and condition.</p>
+        <p className="hint">{home.is_sample ? "Starts at the middle of three made-up sample sales." : "Starts at an example. Use three recent sales of a similar size and condition."}</p>
+        {market && <AgainstArea market={market} home={home} />}
+        {more}
       </div>
     );
   }
@@ -50,7 +62,7 @@ export function AnswerCard({ kind, home, onTab, onNote }: { kind: CardKind; home
           <Row name="Loan, 30 years fixed" value={money(loan)} />
           <Row strong name="Principal and interest" value={`${money(payment(loan, rate))} a month`} />
         </dl>
-        <p className="hint">Starts at Freddie Mac’s average of 7.15% for December 17, 2026. Property tax, insurance and association fees come on top.</p>
+        <p className="hint">Starts at Freddie Mac’s average of {(latest?.[1] ?? SAMPLE_RATE).toFixed(2)}% for {dayName(latest?.[0] ?? "2026-12-17")}. Property tax, insurance and association fees come on top.</p>
       </div>
     );
   }
@@ -120,6 +132,12 @@ export function AnswerCard({ kind, home, onTab, onNote }: { kind: CardKind; home
           onNote(home.mode === "seller" ? "What the sale must do" : "Our three must-haves", wants.filter((want) => want.trim()).map((want, i) => `${i + 1}. ${want.trim()}`).join("\n"));
         }}
       >
+        {market && <Leaning market={market} mode={home.mode} />}
+        <dl>
+          {home.mode === "buyer" ? <Row name={`Payment, 20% down at ${rate.toFixed(2)}%`} value={`${money(payment(home.price * 0.8, rate))} a month`} /> : <Row name="You keep, 5% commission and 2% costs" value={money(takeHome(home.price, home.payoff, 5, 2).net)} />}
+          {home.is_sample && <Row name="Price against the sample sales" value={`${per >= saleRate() ? "+" : "−"}${Math.abs((per / saleRate() - 1) * 100).toFixed(1)}%`} />}
+        </dl>
+        <b>{home.mode === "seller" ? "What must the sale do for you?" : "What must this home do for you?"}</b>
         {wants.map((want, i) => (
           <input key={i} aria-label={`Number ${i + 1}`} placeholder={(home.mode === "seller" ? ["Move by June", "Clear at least $450,000", "No work on weekends"] : ["A bedroom on the ground floor", "Under 35 minutes to work", "Room for a garden"])[i]} maxLength={120} value={want} required={i === 0} onChange={(event) => setWants(wants.map((entry, j) => (j === i ? event.target.value : entry)))} />
         ))}

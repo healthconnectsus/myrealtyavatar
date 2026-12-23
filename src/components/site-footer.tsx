@@ -2,7 +2,7 @@ import Link from "next/link";
 import { company, operator } from "@/lib/company";
 
 const columns: [string, [string, string][]][] = [
-  ["Product", [["How it works", "/#viewing"], ["Renovation value", "/#value"], ["Advisors", "/#advisors"], ["Open the demo home", "/home"]]],
+  ["Product", [["Market data", "/#market"], ["How it works", "/#viewing"], ["Renovation value", "/#value"], ["Advisors", "/#advisors"], ["Open the demo home", "/home"]]],
   ["Company", [["About", "/about"], ["Partnerships", "/partnerships"], ["Our numbers", "/sources"], ["Contact", "/contact"]]],
   ["Trust", [["How we use AI", "/ai"], ["Fair housing", "/fair-housing"], ["Accessibility", "/accessibility"]]],
   ["Legal", [["Privacy policy", "/privacy"], ["Terms of use", "/terms"], ["Cookies", "/cookies"]]],

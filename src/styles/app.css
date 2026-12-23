@@ -5,9 +5,6 @@
 .ws-logo img { width: 148px; }
 .ws-home { display: grid; grid-template-columns: auto auto; column-gap: 8px; text-align: left; line-height: 1.25; padding: 6px 14px; border-radius: 12px; margin-right: auto; min-width: 0; }
 .ws-home:hover { background: var(--paper); } .ws-home span { color: var(--soft); font-size: 0.875rem; grid-row: 2; } .ws-home .icon { width: 16px; align-self: center; color: var(--soft); }
-.switch, .filter { display: inline-flex; background: #ebe9f6; border-radius: 99px; padding: 3px; }
-.switch button, .filter button { min-height: 38px; padding: 0 16px; border-radius: 99px; font-weight: 600; }
-[aria-pressed="true"]:is(.switch button, .filter button) { background: #fff; box-shadow: 0 1px 4px #1c193030; }
 .faces { display: flex; } .faces .face { margin-left: -9px; border: 2px solid #fff; }
 .face { position: relative; width: 40px; height: 40px; border-radius: 50%; background: #d8d4f0; display: inline-grid; grid-template: 100% / 100%; place-items: center; font-weight: 700; flex: none; }
 .face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: top; }
@@ -103,3 +100,12 @@ dialog form { display: grid; gap: 14px; } .dialog-top { display: flex; justify-c
   .ws:not([data-tab="talk"]) .ws-portrait { width: 128px; height: 148px; margin-inline: auto; border-radius: 99px 99px 12px 12px; } .ws:not([data-tab="talk"]) :is(.ws-over, .ws-hello), .ws:not([data-tab="talk"]) .ws-portrait::after { display: none; }
   .ws:not([data-tab="talk"]) .ws-line { position: fixed; z-index: 21; bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
+.block { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 20px; display: grid; gap: 14px; min-width: 0; } .block > * { min-width: 0; } .block h2 { font-size: 1.35rem; } .block .figures button { background: var(--paper); }
+.answer .lean { border-radius: 14px; padding: 18px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; } .facts p { display: grid; line-height: 1.3; } .facts :is(span, small) { color: var(--soft); font-size: 0.875rem; } .facts b { font-size: 1.5rem; letter-spacing: -0.03em; }
+.table-wrap { overflow-x: auto; } .sales { width: 100%; border-collapse: collapse; } .sales :is(th, td) { text-align: left; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; } .sales th { font-size: 0.875rem; color: var(--soft); font-weight: 600; } .sales :is(th, td):nth-child(n + 2) { text-align: right; padding-right: 0; padding-left: 12px; } .sales td span { display: block; color: var(--soft); font-size: 0.875rem; } .sales .mine td { background: #ebe9f6; border: 0; } .sales .mine td:first-child { padding-left: 10px; border-radius: 10px 0 0 10px; } .sales .mine td:last-child { padding-right: 10px; border-radius: 0 10px 10px 0; }
+.sample { display: inline-block; padding: 1px 10px; border-radius: 99px; background: var(--lamp); color: var(--ink); font-weight: 650; }
+.against { display: grid; gap: 10px; } .against p:not(.hint) { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 12px; align-items: center; } .against i { height: 16px; border-radius: 0 6px 6px 0; } .against i.adds { background: #e08a16; }
+.block dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--line); } .block dl div:last-child { border: 0; } .block dd { text-align: right; font-weight: 600; } .block .strong { font-size: 1.15rem; font-weight: 750; }
+@media (max-width: 1320px) and (min-width: 861px) { .ws-tabs button { padding: 0 10px; } .ws-tabs .icon { display: none; } }
+@media (max-width: 860px) { .ws-tabs button { font-size: 0.72rem; } .block { padding: 16px; } .lean li { gap: 12px; } }

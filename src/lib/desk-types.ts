@@ -22,16 +22,26 @@ export type Listing = { id: string; address: string; city: string; price: number
 export type Agency = { id: string; name: string; city: string; advisor: AdvisorId; greeting: string; status: "active" | "paused"; created_at: string };
 export type Inquiry = { id: string; name: string; email: string; topic: string; message: string; status: "new" | "open" | "done"; created_at: string };
 
+/** What sets the line: the payment (or the take-home), the homes it is compared with, a missed must-have, or an open question. */
+export type Hold = "money" | "homes" | "must" | "open";
+export type Must = { text: string; met: boolean | null };
+export type Sent = { line: number; price: number; hold: Hold; at: string };
+export type Counter = { price: number; text: string; at: string };
+export type Decision = { limit: number; down: number; musts: Must[]; sent: Sent | null; counter: Counter | null; answer: "go" | "hold" | null };
+
 export type UserDesk = {
-  area: "user"; me: Me; agency: Agency | null; agent: { name: string; email: string; photo: string | null } | null; tasks: Task[]; listings: Listing[];
+  area: "user"; me: Me; agency: Agency | null; agent: { name: string; email: string; photo: string | null } | null; tasks: Task[]; listings: Listing[]; decision: Decision;
   home: { property: Property; placeholder: boolean; works: Work[]; events: Event[]; seen: number; notes: number; photos: number; people: number; published: boolean };
 };
 export type AdminDesk = {
   area: "admin"; me: Me; agency: Agency; people: Person[]; clients: Client[]; tasks: Task[]; log: Log[]; offered: AdvisorId[];
+  lines: ({ client_id: string } & Pick<Decision, "sent" | "counter" | "answer">)[];
   feed: { id: number; client_id: string; author: string; own: boolean; kind: string; text: string; created_at: string }[];
 };
 export type SuperDesk = {
   area: "super"; me: Me; agencies: (Agency & { people: number; clients: number; closed: number })[]; people: Person[]; inquiries: Inquiry[]; log: Log[]; offered: AdvisorId[];
+  /** What sets each line that clients sent, without names. */
+  holds: Hold[];
   clients: { created_at: string; stage: Stage; moved_at: string }[];
   /** Only for the real platform, never for a sample one. */
   system: { bytes: number; limit: number; homes: number; notes: number; photos: number; samples: number; environment: string; commit: string; migrations: number; homesByDay: string[] } | null;

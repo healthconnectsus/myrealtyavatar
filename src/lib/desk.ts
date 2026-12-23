@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { emailOk, hashPassword, inviteLink } from "./account";
 import { advisors } from "./advisors";
 import { one, query, transaction } from "./db";
-import { areaOf, roleName, stageName, stages, type AdminDesk, type Agency, type Area, type Client, type Desk, type Inquiry, type Listing, type Log, type Me, type Person, type Role, type Stage, type SuperDesk, type Task, type UserDesk } from "./desk-types";
+import { areaOf, roleName, stageName, stages, type AdminDesk, type Agency, type Area, type Client, type Decision, type Desk, type Hold, type Inquiry, type Listing, type Log, type Me, type Person, type Role, type Stage, type SuperDesk, type Task, type UserDesk } from "./desk-types";
 import { addEvent, Refused, text, uuid } from "./home";
 import { findAccount, hashKey, sessionHash, type Account } from "./session";
 import type { AdvisorId, Event, Property, Work } from "./types";
@@ -58,11 +58,12 @@ async function clientOf(account: Account) {
 
 async function readUser(account: Account): Promise<UserDesk> {
   const client = await clientOf(account);
-  const [agency, agent, tasks, listings, home, events] = await Promise.all([
+  const [agency, agent, tasks, listings, decision, home, events] = await Promise.all([
     client.agency_id ? one<Agency>(`select ${AGENCY} from agency where id = $1`, [client.agency_id]) : undefined,
     client.agent_id ? one<{ name: string; email: string; photo: string | null }>("select name, email, photo from account where id = $1", [client.agent_id]) : undefined,
     query<Task>(`select ${TASK} from task t where t.client_id = $1 and t.owner = 'client' order by t.done_at nulls last, t.due nulls last, t.created_at`, [client.id]),
     query<Listing>("select id, address, city, price, beds, baths::float8 as baths, sqft, verdict from shortlist where client_id = $1 order by created_at", [client.id]),
+    one<Decision & { side: string }>(`select side, money_limit as "limit", down, musts, sent, counter, answer from decision where client_id = $1`, [client.id]),
     one<Property & { works: Work[]; seen: string; notes: number; photos: number; people: number; published: boolean }>(
       `select h.mode, h.address, h.city, h.price, h.beds, h.baths::float8 as baths, h.sqft, h.payoff, h.is_sample, h.works, h.deck_published as published, m.seen_event as seen,
               (select count(*)::int from note where home_id = h.id and (shared or member_id = m.id)) as notes,
@@ -79,14 +80,15 @@ async function readUser(account: Account): Promise<UserDesk> {
   ]);
   if (!home) throw new Refused("Your home file was deleted. Reload the page to start a new one.", 409);
   const { works, seen, notes, photos, people, published, ...property } = home;
-  return { area: "user", me: meOf(account), agency: agency ?? null, agent: agent ?? null, tasks, listings, home: { property, placeholder: property.is_sample && !account.sandbox_id, works, events, seen: Number(seen), notes, photos, people, published } };
+  return { area: "user", me: meOf(account), agency: agency ?? null, agent: agent ?? null, tasks, listings, // A payment limit means nothing once the client switches from buying to selling, so the line starts over.
+    decision: decision && (decision.side === "seller") === (property.mode === "seller") ? decision : { limit: 0, down: 20, musts: [], sent: null, counter: null, answer: null }, home: { property, placeholder: property.is_sample && !account.sandbox_id, works, events, seen: Number(seen), notes, photos, people, published } };
 }
 
 const LOG = "select l.id::int as id, l.actor, l.text, g.name as agency, l.created_at from desk_log l left join agency g on g.id = l.agency_id";
 
 async function readAdmin(account: Account): Promise<AdminDesk> {
   const id = account.agency_id;
-  const [agency, people, clients, tasks, log, feed, open] = await Promise.all([
+  const [agency, people, clients, tasks, log, lines, feed, open] = await Promise.all([
     one<Agency>(`select ${AGENCY} from agency where id = $1`, [id]),
     query<Person>(`select ${PERSON} from account a join agency g on g.id = a.agency_id where a.agency_id = $1 and a.role <> 'user' order by a.role, a.created_at`, [id]),
     query<Client>(
@@ -99,6 +101,7 @@ async function readAdmin(account: Account): Promise<AdminDesk> {
     ),
     query<Task>(`select ${TASK} from task t join client c on c.id = t.client_id where c.agency_id = $1 order by t.done_at nulls first, t.due nulls last`, [id]),
     query<Log>(`${LOG} where l.agency_id = $1 order by l.id desc limit 40`, [id]),
+    query<AdminDesk["lines"][number]>("select d.client_id, d.sent, d.counter, d.answer from decision d join client c on c.id = d.client_id where c.agency_id = $1 and d.sent is not null", [id]),
     // Only what a client shared: private notes and photos never make an event.
     query<AdminDesk["feed"][number]>(
       `select e.id::int as id, c.id as client_id, n.name as author, e.member_id is not distinct from c.agent_member_id as own, e.kind, e.text, e.created_at
@@ -108,12 +111,12 @@ async function readAdmin(account: Account): Promise<AdminDesk> {
     ),
     offered(account.sandbox_id),
   ]);
-  return { area: "admin", me: meOf(account), agency: agency!, people, clients, tasks, log, feed, offered: open };
+  return { area: "admin", me: meOf(account), agency: agency!, people, clients, tasks, log, lines, feed, offered: open };
 }
 
 async function readSuper(account: Account): Promise<SuperDesk> {
   const s = [account.sandbox_id];
-  const [agencies, people, inquiries, log, clients, open] = await Promise.all([
+  const [agencies, people, inquiries, log, clients, holds, open] = await Promise.all([
     query<SuperDesk["agencies"][number]>(
       `select ${AGENCY.split(", ").map((name) => `g.${name}`).join(", ")},
               (select count(*)::int from account where agency_id = g.id and role <> 'user') as people,
@@ -125,9 +128,10 @@ async function readSuper(account: Account): Promise<SuperDesk> {
     query<Inquiry>("select id, name, email, topic, message, status, created_at from inquiry where sandbox_id is not distinct from $1 order by created_at desc limit 300", s),
     query<Log>(`${LOG} where l.sandbox_id is not distinct from $1 order by l.id desc limit 60`, s),
     query<SuperDesk["clients"][number]>("select created_at, stage, moved_at from client where sandbox_id is not distinct from $1", s),
+    query<{ hold: Hold }>("select d.sent->>'hold' as hold from decision d join client c on c.id = d.client_id where d.sent is not null and c.sandbox_id is not distinct from $1", s),
     offered(account.sandbox_id),
   ]);
-  return { area: "super", me: meOf(account), agencies, people, inquiries, log, clients, offered: open, system: account.sandbox_id ? null : await readSystem() };
+  return { area: "super", me: meOf(account), agencies, people, inquiries, log, clients, holds: holds.map((row) => row.hold), offered: open, system: account.sandbox_id ? null : await readSystem() };
 }
 
 async function readSystem(): Promise<SuperDesk["system"]> {
@@ -214,6 +218,41 @@ export async function act(account: Account, body: Body): Promise<unknown> {
     if (what === "task.remove") return query(`delete from task t using client c where c.id = t.client_id and ${mine} and t.id = $2`, [scope, id()]);
   }
 
+  // The client's line: they set it, send it to the agency, and answer when a new price comes back.
+  const usd = (value: number) => `$${value.toLocaleString("en-US")}`;
+  const agentTask = (client: string, title: string) => query("insert into task (client_id, owner, title, due) values ($1, 'agent', $2, current_date)", [client, title]);
+  if (what.startsWith("decision.") && account.role === "user") {
+    const client = await clientOf(account);
+    const seller = (await one<{ mode: string }>("select h.mode from home h join member m on m.home_id = h.id where m.id = $1", [client.member_id]))?.mode === "seller";
+    const home = (await one<{ home_id: string }>("select home_id from member where id = $1", [client.member_id]))!.home_id;
+    if (what === "decision.save") {
+      const musts = (Array.isArray(body.musts) ? body.musts : []).slice(0, 8).map((must) => ({ text: text(must?.text, 90), met: typeof must?.met === "boolean" ? must.met : null })).filter((must) => must.text);
+      return query(
+        `insert into decision (client_id, money_limit, down, musts, side) values ($1, $2, $3, $4, $5)
+         on conflict (client_id) do update set money_limit = excluded.money_limit, down = excluded.down, musts = excluded.musts, side = excluded.side, updated_at = now(),
+           sent = case when decision.side = excluded.side then decision.sent end, counter = case when decision.side = excluded.side then decision.counter end, answer = case when decision.side = excluded.side then decision.answer end`,
+        [client.id, whole(body.limit, 0, 999_999_999, "amount"), whole(body.down, 0, 100, "down payment"), JSON.stringify(musts), seller ? "seller" : "buyer"],
+      );
+    }
+    if (what === "decision.send") {
+      if (!client.agency_id) throw new Refused("You don’t have an agent here yet.", 409);
+      const sent = { line: whole(body.line, 1, 999_999_999, "price"), price: whole(body.price, 1, 999_999_999, "price"), hold: oneOf(body.hold, ["money", "homes", "must", "open"] as const, "reason"), at: new Date().toISOString() };
+      const rows = await query("update decision set sent = $2, counter = null, answer = null where client_id = $1 returning client_id", [client.id, JSON.stringify(sent)]);
+      if (!rows.length) throw new Refused("Set your line first.");
+      await agentTask(client.id, seller ? `Find a buyer at ${usd(sent.line)} or more` : `Ask the seller for ${usd(sent.line)}`);
+      return addEvent(home, client.member_id!, "value", `sent their line: ${usd(sent.line)} or ${seller ? "more" : "less"}`);
+    }
+    if (what === "decision.answer") {
+      const go = body.go === true;
+      const row = await one<{ counter: { price: number } }>("update decision set answer = $2 where client_id = $1 and counter is not null and answer is null returning counter", [client.id, go ? "go" : "hold"]);
+      if (!row) throw new Refused("There’s no new price to answer.", 409);
+      const price = usd(row.counter.price);
+      if (go) await query("update client set stage = 'offer', moved_at = now() where id = $1 and stage in ('new', 'working')", [client.id]);
+      await agentTask(client.id, go ? (seller ? `Accept the offer at ${price}` : `Write the offer at ${price}`) : `Go back with the line: they said no to ${price}`);
+      return addEvent(home, client.member_id!, "value", go ? `said yes to ${price}` : `said no to ${price}`);
+    }
+  }
+
   if (what.startsWith("listing.")) {
     allow("user");
     const client = (await clientOf(account)).id;
@@ -271,6 +310,13 @@ export async function act(account: Account, body: Body): Promise<unknown> {
       await query("update client set account_id = $2 where id = $1", [client.id, made.id]);
       await log(`invited ${client.name} to their dashboard`);
       return { link: made.link };
+    }
+    if (what === "client.price") {
+      const price = whole(body.price, 1, 999_999_999, "price");
+      const row = await one("update decision set counter = $2, answer = null where client_id = $1 and sent is not null returning client_id", [client.id, JSON.stringify({ price, text: text(body.text, 300), at: new Date().toISOString() })]);
+      if (!row) throw new Refused(`${client.name} hasn’t sent a line yet.`, 409);
+      await query("update task set done_at = now() where client_id = $1 and owner = 'agent' and done_at is null and (title like 'Ask the seller for $%' or title like 'Find a buyer at $%' or title like 'Go back with the line:%')", [client.id]);
+      return log(`sent ${client.name} a new price: ${usd(price)}`);
     }
     if (what === "client.message") {
       const message = need(text(body.text, 500), "Write a message first.");

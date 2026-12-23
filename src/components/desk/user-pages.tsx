@@ -2,24 +2,30 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { decide } from "@/lib/decision";
 import type { Listing, Task, UserDesk } from "@/lib/desk-types";
+import { areas, dayName, last, type Market } from "@/lib/market";
 import { money, payment, SAMPLE_RATE, short, takeHome } from "@/lib/money";
 import type { Event } from "@/lib/types";
+import { AgainstArea, Leaning, Loading, Rates, RentBuy, Sales, Sources, Trends, Values, verdictText } from "../market-parts";
 import { ago } from "../team-tab";
+import { useMarket, type MarketView } from "../use-market";
 import { totals } from "../value-lab";
 import { Columns, TEAL } from "./charts";
+import { Decide, inputsOf } from "./decide";
 import { Glyph } from "./glyph";
 import { Brief, Card, count, due, Empty, Face, Form, greeting, Pick, Pill, Sheet, Tile, type Alert, type Tools } from "./ui";
 
 export const advisorOf = (desk: UserDesk) => desk.agency?.advisor ?? "nina";
 export const tool = (desk: UserDesk, tab: string) => `/home?with=${advisorOf(desk)}&tab=${tab}`;
 const eventLine = (event: Event) => (event.kind === "note" ? `shared a note: ${event.text}` : event.text);
-const monthly = (price: number, rate = SAMPLE_RATE, down = 20) => payment(price * (1 - down / 100), rate);
+const monthly = (price: number, rate: number, down = 20) => payment(price * (1 - down / 100), rate);
 
 export function userAlerts(desk: UserDesk): Alert[] {
   const unread = desk.home.events.filter((event) => !event.mine && event.id > desk.home.seen).length;
   return [
-    ...(desk.home.placeholder ? [{ text: "Add the address and price of your home", href: tool(desk, "talk") }] : []),
+    ...(desk.home.placeholder ? [{ text: "Add the address and price of your home", href: `${tool(desk, "talk")}&edit=1` }] : []),
+    ...(desk.decision.counter && !desk.decision.answer ? [{ text: `${desk.agent?.name ?? "Your agent"} has a new price for you`, href: "/dashboard/decide" }] : []),
     ...desk.tasks.filter((task) => !task.done_at && task.due && due(task.due).soon).map((task) => ({ text: task.title, href: "/dashboard/plan" })),
     ...(unread ? [{ text: `${count(unread, "new update")} from your team`, href: tool(desk, "team") }] : []),
   ];
@@ -36,7 +42,46 @@ export function TaskRow({ task, act, who }: { task: Task; act: Tools["act"]; who
   );
 }
 
-export function UserOverview({ desk, tools }: { desk: UserDesk; tools: Tools }) {
+type Props = { desk: UserDesk; tools: Tools; view: MarketView; market: Market | null; rate: number };
+
+/** The pages for a buyer or seller. They share one set of market figures, so every payment uses the same rate. */
+export function UserArea({ desk, tools, page }: { desk: UserDesk; tools: Tools; page: string }) {
+  const { property } = desk.home;
+  const view = useMarket(property.city);
+  const market = view.market?.area.id === view.area ? view.market : null;
+  const props: Props = { desk, tools, view, market, rate: last(market?.national.rate30 ?? [])?.[1] ?? SAMPLE_RATE };
+  if (page === "decide") return <Decide desk={desk} tools={tools} market={market} rate={props.rate} />;
+  if (page === "market") return <UserMarket {...props} />;
+  if (page === "homes") return <UserHomes {...props} />;
+  if (page === "numbers") return <UserNumbers key={`${property.mode} ${property.price} ${props.rate}`} {...props} />;
+  if (page === "plan") return <UserPlan desk={desk} tools={tools} />;
+  return <UserOverview {...props} />;
+}
+
+function UserMarket({ desk, view, market }: Props) {
+  const p = desk.home.property;
+  return (
+    <>
+      <div className="bar tools"><label className="area-label">Area <select value={view.area} onChange={(event) => view.setArea(event.target.value)}>{areas.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
+      {view.area === "US" && !desk.home.placeholder && <p className="sub">We don’t have figures for {p.city} by itself, so these cover the whole country. Pick a metro area if one is close.</p>}
+      {!market ? <section className="card"><Loading failed={view.failed} /></section> : (
+        <>
+          <Leaning market={market} mode={p.mode} />
+          <Card title="Prices and trends"><Trends market={market} /><Values market={market} /></Card>
+          <div className="two-up">
+            {!desk.home.placeholder && <Card title="This home against the area"><AgainstArea market={market} home={p} /></Card>}
+            {!desk.home.placeholder && <Card title="Sales nearby"><Sales home={{ ...p, is_sample: p.is_sample && desk.me.sandbox }} /></Card>}
+            {last(market.national.rate30) && <Card title="Interest rates"><Rates market={market} home={p} /></Card>}
+            <section className="card answer"><div className="card-top"><h2>{p.mode === "buyer" ? "Rent or buy" : "Sell it, or rent it out"}</h2></div><RentBuy market={market} home={p} /></section>
+          </div>
+          <Sources market={market} />
+        </>
+      )}
+    </>
+  );
+}
+
+function UserOverview({ desk, tools, market, view, rate }: Props) {
   const { property: p, works, events } = desk.home;
   const buying = p.mode === "buyer";
   const open = desk.tasks.filter((task) => !task.done_at);
@@ -45,6 +90,8 @@ export function UserOverview({ desk, tools }: { desk: UserDesk; tools: Tools }) 
   const net = takeHome(p.price, p.payoff, 5, 1.5);
   const next = open[0];
   const per = Math.round(p.price / p.sqft);
+  const v = decide(inputsOf(desk, desk.decision, rate));
+  const line = v.line === null ? "" : `Your line is ${money(v.line)}.`;
   const others = desk.listings.filter((item) => item.verdict !== "no");
   const cheapest = [...others].sort((a, b) => a.price / a.sqft - b.price / b.sqft)[0];
   return (
@@ -52,17 +99,17 @@ export function UserOverview({ desk, tools }: { desk: UserDesk; tools: Tools }) 
       <Brief
         who={advisorOf(desk)}
         title={`${greeting()}${desk.me.name === "You" ? "" : `, ${desk.me.name.split(" ")[0]}`}`}
-        actions={[["Ask a question", tool(desk, "talk"), "talk"], ["Record a note", tool(desk, "notes"), "mic"], [buying ? "Compare homes" : "Open the presentation", buying ? "/dashboard/homes" : tool(desk, "deck"), buying ? "compare" : "deck"]]}
+        actions={[(desk.home.placeholder ? ["Add the home", `${tool(desk, "talk")}&edit=1`, "plus"] : ["See my line", "/dashboard/decide", "scale"]), ["Ask a question", tool(desk, "talk"), "talk"], ["Record a note", tool(desk, "notes"), "mic"], [buying ? "Compare homes" : "Open the presentation", buying ? "/dashboard/homes" : tool(desk, "deck"), buying ? "compare" : "deck"]]}
       >
         {desk.home.placeholder
           ? "Tell me about the home first: its address, price and size. Then I can work out the numbers for you."
           : buying
-            ? <>{p.address} would cost about <b>{money(monthly(p.price))} a month</b> with 20% down.{cheapest && per > cheapest.price / cheapest.sqft ? <> It asks ${per} a square foot, and {cheapest.address} asks ${Math.round(cheapest.price / cheapest.sqft)}.</> : ""}{next && <> Next: {lower(next.title)}.</>}</>
-            : <>At {money(p.price)} you’d take home about <b>{money(net.net)}</b> after a 5% commission, closing costs and your mortgage.{next && <> Next: {lower(next.title)}.</>}</>}
+            ? <>{p.address} would cost about <b>{money(monthly(p.price, rate))} a month</b> with 20% down.{cheapest && per > cheapest.price / cheapest.sqft ? <> {cheapest.address} asks less a square foot.</> : ""}{line && <> {line}</>}{market && <> {place(market)} {verdictText(market, p.mode).title.replace("Leans", "leans").replace("Balanced", "is balanced")}.</>}{next && <> Next: {lower(next.title)}.</>}</>
+            : <>At {money(p.price)} you’d take home about <b>{money(net.net)}</b> after a 5% commission, closing costs and your mortgage.{market && <> {place(market)} {verdictText(market, p.mode).title.replace("Leans", "leans").replace("Balanced", "is balanced")}.</>}{next && <> Next: {lower(next.title)}.</>}</>}
       </Brief>
       <div className="tiles">
-        <Tile label={buying ? "Asking price" : "Your price"} value={money(p.price)} sub={`$${per} a square foot`} />
-        {buying ? <Tile label="Monthly payment" value={money(monthly(p.price))} sub={`20% down at ${SAMPLE_RATE}%, before taxes and insurance`} href="/dashboard/numbers" /> : <Tile label="Take-home" value={money(net.net)} sub="After commission, closing costs and mortgage" href="/dashboard/numbers" />}
+        <Tile label={desk.home.placeholder ? (buying ? "Your budget" : "Expected price") : buying ? "Asking price" : "Your price"} value={money(p.price)} sub={desk.home.placeholder ? "A starting point, until you add the home" : `$${per} a square foot`} />
+        {buying ? <Tile label="Monthly payment" value={money(monthly(p.price, rate))} sub={`20% down at ${rate}%, before taxes and insurance`} href="/dashboard/numbers" /> : <Tile label="Take-home" value={money(net.net)} sub="After commission, closing costs and mortgage" href="/dashboard/numbers" />}
         <Tile label="Value of the work" value={works.length ? `+${money(work.adds)}` : "$0"} sub={works.length ? `for ${money(work.cost)} of work` : "No renovation picked yet"} href={tool(desk, "value")} />
         <Tile label="Steps done" value={desk.tasks.length ? `${done} of ${desk.tasks.length}` : "0"} sub={next ? `Next: ${next.title}` : desk.tasks.length ? "You’re ready to decide" : "Start your plan"} meter={desk.tasks.length ? done / desk.tasks.length : undefined} href="/dashboard/plan" />
       </div>
@@ -74,7 +121,7 @@ export function UserOverview({ desk, tools }: { desk: UserDesk; tools: Tools }) 
           {events.length ? <ul className="lines">{events.slice(0, 4).map((event) => <li key={event.id}><Face name={event.author} photo={event.author === "Emma" && desk.me.sandbox ? "/avatar/elena.jpg" : event.author === "Daniel" && desk.me.sandbox ? "/avatar/lukas.jpg" : null} /><span><b>{event.mine ? "You" : event.author}</b><small>{eventLine(event)}</small></span><time>{ago(event.created_at)}</time></li>)}</ul> : <Empty>Invite your partner or agent, and what they share shows up here.</Empty>}
         </Card>
         <Card title="Home file" link={["Open", tool(desk, "photos")]}>
-          <ul className="facts">
+          <ul className="fact-list">
             <li><span>Notes</span><b>{desk.home.notes}</b></li>
             <li><span>Photos</span><b>{desk.home.photos}</b></li>
             <li><span>People on your team</span><b>{desk.home.people}</b></li>
@@ -83,10 +130,11 @@ export function UserOverview({ desk, tools }: { desk: UserDesk; tools: Tools }) 
           </ul>
         </Card>
       </div>
-      {buying ? <RateChart price={p.price} down={20} rate={SAMPLE_RATE} /> : <PriceChart price={p.price} payoff={p.payoff} commission={5} />}
+      <Card title={market ? `${place(market)} right now` : "The market right now"} link={["Whole market", "/dashboard/market"]}>{market ? <><Trends market={market} /><Sources market={market} /></> : <Loading failed={view.failed} />}</Card>
     </>
   );
 }
+const place = (market: Market) => (market.area.id === "US" ? "The national market" : `The ${market.area.name.split(",")[0]} market`);
 /** "Get a quote" reads as "get a quote" in the middle of a sentence. */
 const lower = (text: string) => text.slice(0, 1).toLowerCase() + text.slice(1);
 
@@ -112,7 +160,7 @@ function PriceChart({ price, payoff, commission }: { price: number; payoff: numb
   );
 }
 
-export function UserHomes({ desk, tools }: { desk: UserDesk; tools: Tools }) {
+function UserHomes({ desk, tools, rate }: Props) {
   const [adding, setAdding] = useState(false);
   const p = desk.home.property;
   const own: Listing = { id: "own", address: p.address, city: p.city, price: p.price, beds: p.beds, baths: p.baths, sqft: p.sqft, verdict: "maybe" };
@@ -121,7 +169,7 @@ export function UserHomes({ desk, tools }: { desk: UserDesk; tools: Tools }) {
   const best = (value: (item: Listing) => number, low = true) => (still.length > 1 ? (low ? Math.min : Math.max)(...still.map(value)) : NaN);
   const rows: [string, (item: Listing) => number, (n: number) => string, boolean][] = [
     ["Price", (item) => item.price, money, true], ["Per square foot", (item) => Math.round(item.price / item.sqft), (n) => `$${n}`, true],
-    ["Monthly payment", (item) => Math.round(monthly(item.price)), money, true], ["Down payment, 20%", (item) => item.price * 0.2, money, true],
+    ["Monthly payment", (item) => Math.round(monthly(item.price, rate)), money, true], ["Down payment, 20%", (item) => item.price * 0.2, money, true],
     ["Square feet", (item) => item.sqft, (n) => n.toLocaleString("en-US"), false], ["Bedrooms", (item) => item.beds, String, false], ["Baths", (item) => item.baths, String, false],
   ];
   return (
@@ -155,12 +203,12 @@ function Slider({ label, value, min, max, step, format, onChange }: { label: str
   return <label className="slider"><span>{label}<b>{format(value)}</b></span><input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} /></label>;
 }
 
-export function UserNumbers({ desk }: { desk: UserDesk }) {
+function UserNumbers({ desk, market, rate: today }: Props) {
   const p = desk.home.property;
   const buying = p.mode === "buyer";
   const [price, setPrice] = useState(p.price);
   const [down, setDown] = useState(20);
-  const [rate, setRate] = useState<number>(SAMPLE_RATE);
+  const [rate, setRate] = useState(today);
   const [fee, setFee] = useState(5);
   const loan = price * (1 - down / 100);
   const month = payment(loan, rate);
@@ -174,15 +222,15 @@ export function UserNumbers({ desk }: { desk: UserDesk }) {
           {buying ? (
             <>
               <Slider label="Down payment" value={down} min={0} max={60} step={1} format={(n) => `${n}%, ${money((price * n) / 100)}`} onChange={setDown} />
-              <Slider label="Interest rate" value={rate} min={3} max={11} step={0.05} format={(n) => `${n.toFixed(2)}%`} onChange={(n) => setRate(Math.round(n * 100) / 100)} />
+              <Slider label="Interest rate" value={rate} min={3} max={11} step={0.01} format={(n) => `${n.toFixed(2)}%`} onChange={(n) => setRate(Math.round(n * 100) / 100)} />
             </>
           ) : <Slider label="Commission" value={fee} min={0} max={8} step={0.25} format={(n) => `${n}%, ${money((price * n) / 100)}`} onChange={setFee} />}
-          <p className="sub">{buying ? `${SAMPLE_RATE}% is Freddie Mac’s average for a 30-year fixed loan on December 17, 2026. A lender will quote you your own rate.` : "The mortgage payoff comes from your home’s details. Ask your lender for the exact amount."}</p>
+          <p className="sub">{buying ? `${today}% is Freddie Mac’s average for a 30-year fixed loan on ${dayName(last(market?.national.rate30 ?? [])?.[0] ?? "2026-12-17")}. A lender will quote you your own rate.` : "The mortgage payoff comes from your home’s details. Ask your lender for the exact amount."}</p>
         </Card>
         <section className="card answer-card">
           <span className="label">{buying ? "Each month" : "You’d take home"}</span>
           <output>{money(buying ? month : sale.net)}</output>
-          <ul className="facts">
+          <ul className="fact-list">
             {buying ? (
               <><li><span>Loan</span><b>{money(loan)}</b></li><li><span>Cash for the down payment</span><b>{money(price - loan)}</b></li><li><span>Interest over 30 years</span><b>{money(month * 360 - loan)}</b></li>{down < 20 && <li><span>Mortgage insurance</span><b>Likely, ask your lender</b></li>}</>
             ) : (
@@ -201,7 +249,7 @@ const starters: Record<string, string[]> = {
   buyer: ["Write down three things this home must do for you", "Get a lender’s pre-approval letter", "Compare it with two other homes", "Set your walk-away number", "Decide: make an offer, or pass"],
   seller: ["Write down what the sale has to give you", "Ask your lender for the mortgage payoff", "Pick the repairs that pay back", "Agree on a price with your agent", "Decide: list now, or wait"],
 };
-export function UserPlan({ desk, tools }: { desk: UserDesk; tools: Tools }) {
+function UserPlan({ desk, tools }: { desk: UserDesk; tools: Tools }) {
   const open = desk.tasks.filter((task) => !task.done_at), done = desk.tasks.filter((task) => task.done_at);
   const buying = desk.home.property.mode === "buyer";
   return (

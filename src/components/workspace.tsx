@@ -8,6 +8,8 @@ import { money } from "@/lib/money";
 import type { AdvisorId, Event, HomeState, Property, Work } from "@/lib/types";
 import { AnswerCard } from "./answer-card";
 import { DeckTab } from "./deck-tab";
+import { MarketTab } from "./market-tab";
+import { useMarket } from "./use-market";
 import { Icon, type IconName } from "./icon";
 import { NotesTab } from "./notes-tab";
 import { PhotosTab } from "./photos-tab";
@@ -16,9 +18,9 @@ import { ago, Face, TeamTab } from "./team-tab";
 import { call, useHome, useSynced } from "./use-home";
 import { totals, ValueLab } from "./value-lab";
 
-export type Tab = "talk" | "notes" | "photos" | "value" | "team" | "deck";
+export type Tab = "talk" | "market" | "notes" | "photos" | "value" | "team" | "deck";
 const tabs: [Tab, string, IconName][] = [
-  ["talk", "Talk", "talk"], ["notes", "Notes", "mic"], ["photos", "Photos", "photo"], ["value", "Value", "chart"], ["team", "Team", "team"], ["deck", "Present", "deck"],
+  ["talk", "Talk", "talk"], ["market", "Market", "trend"], ["notes", "Notes", "mic"], ["photos", "Photos", "photo"], ["value", "Value", "hammer"], ["team", "Team", "team"], ["deck", "Present", "deck"],
 ];
 export type Tools = {
   /** Runs a change, reads the home again, and says what went wrong if it failed. True when it worked. */
@@ -66,6 +68,8 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
   const stage = useRef<StageHandle>(null);
   const panel = useRef<HTMLDivElement>(null);
   const { property, members, events, me } = home;
+  const view = useMarket(property.city);
+  const market = view.market?.area.id === view.area ? view.market : null;
   const unread = events.filter((event) => !event.mine && event.id > me.seen).length;
 
   useEffect(() => {
@@ -73,6 +77,7 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
     if (advisors.some((item) => item.id === picked)) setWho(picked as AdvisorId);
     const room = new URLSearchParams(location.search).get("tab"); // a link from the dashboard
     if (tabs.some(([id]) => id === room)) setTab(room as Tab);
+    if (new URLSearchParams(location.search).has("edit")) setEditing(true);
   }, []);
   useEffect(() => {
     document.title = `${unread ? `(${unread}) ` : ""}${property.address} | MyRealtyAvatar`;
@@ -104,7 +109,9 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
   };
   const open = (next: Tab) => {
     setTab(next);
+    if (next === tab) return;
     panel.current?.scrollTo({ top: 0 });
+    if (matchMedia("(max-width: 860px)").matches) window.scrollTo({ top: 0, behavior: "instant" });
   };
   const ask = (text: string) => {
     const clean = text.trim();
@@ -115,6 +122,23 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
     open("talk");
     say(result.line);
   };
+  const saveNote = async (title: string, body: string) => {
+    const form = new FormData();
+    form.set("title", title);
+    form.set("body", body);
+    if (await tools.act(() => call("/api/notes", "POST", form), "Saved to your private notes")) say("noted");
+  };
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    const wanted = new URLSearchParams(location.search);
+    const first = wanted.get("ask");
+    if (!first) return;
+    history.replaceState(null, "", "/home");
+    const result = answer(first.slice(0, 240), property.mode);
+    setChat([{ question: first.slice(0, 240), answer: result, who: advisor(wanted.get("with") as AdvisorId).id, id: Date.now() }]);
+  }, [property.mode]);
   const chooseAdvisor = (id: AdvisorId) => {
     stage.current?.stop();
     localStorage.setItem("advisor", id);
@@ -182,7 +206,7 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
                 <h1>{property.mode === "buyer" ? "Is this the right home?" : "Ready to sell, or not yet?"}</h1>
                 {chat.length === 0 && (
                   <>
-                    <p className="lead">{property.mode === "buyer" ? "Ask the way you would ask a friend who sells houses." : "Start with the question that keeps you up at night."}</p>
+                    <p className="lead">{property.mode === "buyer" ? "Ask about sales, trends, rates or rents. Every answer comes with its numbers." : "Ask about sales, trends, rates or repairs. Every answer comes with its numbers."}</p>
                     <Latest events={events} onTeam={() => open("team")} />
                   </>
                 )}
@@ -194,12 +218,9 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
                       kind={entry.answer.card}
                       home={property}
                       onTab={open}
-                      onNote={async (title, body) => {
-                        const form = new FormData();
-                        form.set("title", title);
-                        form.set("body", body);
-                        if (await tools.act(() => call("/api/notes", "POST", form), "Saved to your private notes")) say("noted");
-                      }}
+                      market={market}
+                      failed={view.failed}
+                      onNote={saveNote}
                     />
                   </article>
                 ))}
@@ -208,6 +229,7 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
                 <p className="hint">{advisor(who).name}’s answers in this demo are prepared ones. They don’t replace an agent, an inspector or a lender.</p>
               </>
             )}
+            {tab === "market" && <MarketTab home={property} view={view} who={who} tools={tools} onNote={saveNote} />}
             {tab === "notes" && <NotesTab home={home} tools={tools} recordNow={recordNow} onRecording={() => setRecordNow(false)} />}
             {tab === "photos" && <PhotosTab home={home} tools={tools} />}
             {tab === "value" && (

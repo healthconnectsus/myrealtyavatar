@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { advisor, advisors } from "@/lib/advisors";
-import { roleName, stages, type Inquiry, type Role, type SuperDesk } from "@/lib/desk-types";
+import { roleName, stages, type Hold, type Inquiry, type Role, type SuperDesk } from "@/lib/desk-types";
 import { ago } from "../team-tab";
 import { Columns, ORANGE, perDay, Rows, TEAL } from "./charts";
 import { Glyph } from "./glyph";
@@ -21,9 +21,9 @@ export const superAlerts = (desk: SuperDesk): Alert[] => [
 
 function SystemFacts({ desk }: { desk: SuperDesk }) {
   const s = desk.system;
-  if (!s) return <ul className="facts"><li><span>Mode</span><Pill kind="warn">Sample data</Pill></li><li><span>Sample closes</span><b>When you sign out</b></li><li><span>Advisors offered</span><b>{desk.offered.length} of {advisors.length}</b></li></ul>;
+  if (!s) return <ul className="fact-list"><li><span>Mode</span><Pill kind="warn">Sample data</Pill></li><li><span>Sample closes</span><b>When you sign out</b></li><li><span>Advisors offered</span><b>{desk.offered.length} of {advisors.length}</b></li></ul>;
   return (
-    <ul className="facts">
+    <ul className="fact-list">
       <li><span>Mode</span><Pill kind="good">{s.environment === "production" ? "Online (Vercel)" : s.environment === "preview" ? "Preview (Vercel)" : "Local"}</Pill></li>
       <li><span>Database</span><b>{size(s.bytes)} of {size(s.limit)}</b></li>
       <li><span>Open demo homes</span><b>{s.homes}</b></li>
@@ -49,7 +49,7 @@ export function SuperOverview({ desk }: { desk: SuperDesk }) {
         {desk.system ? <Tile label="Storage used" value={size(desk.system.bytes)} sub={`${desk.system.notes} notes and ${desk.system.photos} photos kept`} meter={Math.min(1, desk.system.bytes / desk.system.limit)} href="/super/system" /> : <Tile label="Clients" value={String(desk.clients.length)} sub={`${desk.clients.filter((client) => client.stage === "closed").length} closed`} />}
       </div>
       <div className="three-up">
-        <Card title="Needs you"><ul className="facts"><li><span>New inquiries</span><b>{news.length}</b></li><li><span>Users awaiting first sign-in</span><b>{invited.length}</b></li><li><span>Paused agencies</span><b>{paused}</b></li></ul></Card>
+        <Card title="Needs you"><ul className="fact-list"><li><span>New inquiries</span><b>{news.length}</b></li><li><span>Users awaiting first sign-in</span><b>{invited.length}</b></li><li><span>Paused agencies</span><b>{paused}</b></li></ul></Card>
         <Card title="Recent inquiries" link={["All inquiries", "/super/inquiries"]}>{desk.inquiries.length ? <ul className="lines">{desk.inquiries.slice(0, 3).map((item) => <li key={item.id}><span><b>{item.name}</b><small>{item.topic}</small></span><time>{ago(item.created_at)}</time></li>)}</ul> : <Empty>Messages from the contact page appear here.</Empty>}</Card>
         <Card title="System status" link={["System", "/super/system"]}><SystemFacts desk={desk} /></Card>
       </div>
@@ -58,6 +58,7 @@ export function SuperOverview({ desk }: { desk: SuperDesk }) {
   );
 }
 
+const holds: [Hold, string, string][] = [["money", "Their money", "The payment, or what a sale has to leave"], ["homes", "Better value nearby", "Similar homes give more for the price"], ["must", "A missing must-have", "No price would fix it"], ["open", "An open question", "Something they still need to find out"]];
 export function SuperAnalytics({ desk }: { desk: SuperDesk }) {
   const [range, setRange] = useState<"30" | "90">("90");
   const days = Number(range), step = days === 30 ? 1 : 7, span = days === 30 ? 30 : 91;
@@ -75,6 +76,7 @@ export function SuperAnalytics({ desk }: { desk: SuperDesk }) {
         <Tile label="Closed" value={String(closed.length)} sub="Clients who bought or sold" />
       </div>
       <Columns title={`New and closed clients ${unit}`} data={perDay([added.map((client) => client.created_at), closed.map((client) => client.moved_at)], span, step)} series={[{ name: "New clients", color: TEAL }, { name: "Closed", color: ORANGE }]} />
+      <Card title="What holds people back"><p className="sub">{count(desk.holds.length, "client")} sent a line, the price where their answer turns from no to yes. This is what sets it, counted without names.</p>{desk.holds.length ? <Rows rows={holds.map(([id, name, hint]) => ({ name, hint, value: desk.holds.filter((hold) => hold === id).length }))} /> : <Empty>Nobody has sent a line yet.</Empty>}</Card>
       <div className="two-up">
         <Card title="Clients by agency">{desk.agencies.length ? <Rows rows={[...desk.agencies].sort((a, b) => b.clients - a.clients).slice(0, 8).map((agency) => ({ name: agency.name, value: agency.clients }))} /> : <Empty>No agencies yet.</Empty>}</Card>
         <Card title="Where clients are now"><Rows rows={stages.map(([id, name]) => ({ name, value: desk.clients.filter((client) => client.stage === id).length }))} /></Card>
@@ -192,7 +194,7 @@ export function SuperSystem({ desk }: { desk: SuperDesk }) {
     <div className="two-up">
       <Card title="Status">
         <SystemFacts desk={desk} />
-        {s && <ul className="facts"><li><span>Samples open now</span><b>{s.samples}</b></li><li><span>Recorded notes and photos</span><b>{s.notes + s.photos}</b></li><li><span>Database version</span><b>{s.migrations}</b></li><li><span>Site version</span><b>{s.commit || "Not deployed"}</b></li><li><span>Daily clean-up</span><b>9:00 UTC</b></li></ul>}
+        {s && <ul className="fact-list"><li><span>Samples open now</span><b>{s.samples}</b></li><li><span>Recorded notes and photos</span><b>{s.notes + s.photos}</b></li><li><span>Database version</span><b>{s.migrations}</b></li><li><span>Site version</span><b>{s.commit || "Not deployed"}</b></li><li><span>Daily clean-up</span><b>9:00 UTC</b></li></ul>}
         {!s && <p className="sub">On your real account this page shows the database, open demo homes and the site version.</p>}
       </Card>
       <Card title="What changed on the platform">{desk.log.length ? <ul className="lines">{desk.log.slice(0, 30).map((item) => <li key={item.id}><Face name={item.actor} /><span><b>{item.actor}</b><small>{item.text}{item.agency && ` (${item.agency})`}</small></span><time>{ago(item.created_at)}</time></li>)}</ul> : <Empty>Nothing yet.</Empty>}</Card>

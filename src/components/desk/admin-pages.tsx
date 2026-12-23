@@ -8,6 +8,7 @@ import { money, short } from "@/lib/money";
 import { ago } from "../team-tab";
 import { Columns, ORANGE, perDay, Rows, TEAL } from "./charts";
 import { Glyph } from "./glyph";
+import { holdText } from "./round";
 import { Brief, Card, count, date, due, Empty, Face, Form, greeting, LinkBox, Pick, Pill, Search, Sheet, Status, Tile, type Alert, type Tools } from "./ui";
 import { TaskRow } from "./user-pages";
 
@@ -36,7 +37,7 @@ export function AdminOverview({ desk, tools }: Props) {
   const load = desk.people.filter((person) => person.status === "active").map((person) => ({ name: person.name, value: open.filter((client) => client.agent_id === person.id).length }));
   return (
     <>
-      <Brief who={desk.agency.advisor} title={`${greeting()}, ${desk.me.name.split(" ")[0]}`} actions={[["Open clients", "/admin/clients", "people"], ["See activity", "/admin/activity", "pulse"], ["Set up the advisor", "/admin/advisor", "face"]]}>
+      <Brief who={desk.agency.advisor} title={`${greeting()}, ${desk.me.name.split(" ")[0]}`} actions={[["Start the morning round", "/admin/round", "round"], ["Open clients", "/admin/clients", "people"], ["See activity", "/admin/activity", "pulse"]]}>
         {open.length === 0 ? "Add your first client, and I’ll keep track of what they need from you." : <>{now.length ? <><b>{count(now.length, "task is", "tasks are")} due</b>, starting with “{now[0].title}”.</> : "Nothing is due today."} {offers.length > 0 && <>{count(offers.length, "client is", "clients are")} waiting on an offer worth {short(value(offers))} in all. </>}{fresh.length > 0 && <>Clients shared {count(fresh.length, "update")} since yesterday.</>}</>}
       </Brief>
       <div className="tiles">
@@ -109,12 +110,14 @@ export function AdminClients({ desk, tools, open }: Props & { open: string | nul
                 <small>{list.length ? short(list.reduce((sum, client) => sum + client.budget, 0)) : "Empty"}</small>
                 {list.map((client) => {
                   const next = desk.tasks.find((task) => task.client_id === client.id && !task.done_at && task.owner === "agent");
+                  const line = desk.lines.find((item) => item.client_id === client.id);
                   const when = next && due(next.due);
                   return (
                     <button key={client.id} className="lead-card" draggable onDragStart={(event) => event.dataTransfer.setData("text/plain", client.id)} onClick={() => router.push(clientHref(client.id), { scroll: false })}>
                       <span className="lead-top"><b>{client.name}</b>{client.live && <i title="Has a dashboard" />}</span>
                       <span>{client.side === "buyer" ? "Buying" : "Selling"}{client.area && ` in ${client.area}`}</span>
                       <span className="lead-end"><strong>{short(client.budget)}</strong><Face name={name(client.agent_id)} photo={desk.people.find((person) => person.id === client.agent_id)?.photo} /></span>
+                      {line?.sent && <em className="lead-line">{line.answer === "go" ? `Yes to ${short(line.counter!.price)}` : `Line at ${money(line.sent.line)}`}</em>}
                       {next && <em className={when!.late ? "late" : ""}>{next.title}{next.due && <small>{when!.late ? `Late, ${when!.text.toLowerCase()}` : when!.text}</small>}</em>}
                     </button>
                   );
@@ -148,6 +151,7 @@ function ClientSheet({ client, desk, tools, move, onClose }: Props & { client: C
   const [sure, setSure] = useState(false);
   const tasks = desk.tasks.filter((task) => task.client_id === client.id);
   const feed = desk.feed.filter((item) => item.client_id === client.id);
+  const line = desk.lines.find((item) => item.client_id === client.id);
   const mine = tasks.filter((task) => task.owner === "agent"), theirs = tasks.filter((task) => task.owner === "client");
   return (
     <Sheet title={client.name} side onClose={onClose}>
@@ -156,6 +160,12 @@ function ClientSheet({ client, desk, tools, move, onClose }: Props & { client: C
         <label>Stage<select value={client.stage} onChange={(event) => move(client.id, event.target.value as Stage)}>{stages.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
         <label>Agent<select value={client.agent_id ?? ""} onChange={(event) => tools.act({ do: "client.agent", id: client.id, agent: event.target.value }, "Agent changed")}><option value="">Nobody yet</option>{desk.people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
       </div>
+      {line?.sent && (
+        <div className="note-box">
+          <p><b>{line.answer === "go" ? `They said yes to ${money(line.counter!.price)}` : `Their line is ${money(line.sent.line)}`}</b><br />{line.answer === "hold" ? `They said no to ${money(line.counter!.price)}. ` : line.counter && !line.answer ? `You sent ${money(line.counter.price)}. Waiting for their answer. ` : ""}{line.answer !== "go" && `${holdText[line.sent.hold]}.`}</p>
+          {client.live && line.answer !== "go" && <Form key={line.counter?.at} button="Send this price" fields={[{ name: "price", label: "New price ($)", type: "number" }, { name: "text", label: "What you’d add", optional: true }]} onSend={(values) => tools.act({ do: "client.price", id: client.id, ...values }, `${client.name} can answer now`)} />}
+        </div>
+      )}
       <h3>Your tasks</h3>
       {mine.length ? <ul className="tasks">{mine.map((task) => <TaskRow key={task.id} task={task} act={tools.act} />)}</ul> : <Empty>No tasks yet.</Empty>}
       {theirs.length > 0 && <><h3>The client’s plan</h3><ul className="tasks">{theirs.map((task) => <TaskRow key={task.id} task={task} act={tools.act} />)}</ul></>}
@@ -202,7 +212,7 @@ export function AdminTeam({ desk, tools }: Props) {
           return (
             <section key={person.id} className="card person">
               <div className="who"><Face name={person.name} photo={person.photo} /><span><b>{person.name}{person.id === desk.me.id && " (you)"}</b><small>{roleName[person.role]}</small></span><Status status={person.status} /></div>
-              <ul className="facts"><li><span>Active clients</span><b>{clients.filter((client) => client.stage !== "closed").length}</b></li><li><span>Closed</span><b>{clients.filter((client) => client.stage === "closed").length}</b></li><li><span>Last seen</span><b>{person.seen_at ? ago(person.seen_at) : "Not yet"}</b></li></ul>
+              <ul className="fact-list"><li><span>Active clients</span><b>{clients.filter((client) => client.stage !== "closed").length}</b></li><li><span>Closed</span><b>{clients.filter((client) => client.stage === "closed").length}</b></li><li><span>Last seen</span><b>{person.seen_at ? ago(person.seen_at) : "Not yet"}</b></li></ul>
               {boss && person.id !== desk.me.id && (
                 <div className="person-do">
                   {person.status !== "suspended" && <button className="quiet" onClick={async () => { const link = await tools.act({ do: "person.link", id: person.id }); if (link) setMade({ name: person.name, link: link.link ?? null }); }}>{person.status === "invited" ? "New invitation link" : "Password link"}</button>}

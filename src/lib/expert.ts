@@ -1,14 +1,18 @@
 import type { LineKey } from "./advisors";
 import type { Mode } from "./types";
 
-export type CardKind = "price" | "offer" | "works" | "checklist" | "payment" | "net" | "staging" | "decide" | "fair" | "team" | "none";
+export type CardKind = "price" | "offer" | "works" | "checklist" | "payment" | "net" | "staging" | "decide" | "market" | "sales" | "rates" | "rent" | "fair" | "team" | "none";
 export type Answer = { line: LineKey; card: CardKind };
 
 /** Built-in answers: the first topic that matches wins, so the narrow ones come first. */
 export function answer(question: string, mode: Mode): Answer {
   const has = (pattern: RegExp) => pattern.test(question);
   const sell = mode === "seller";
-  if (has(/neighbou?r|crime|safe(ty)?\b|school|demographic|who lives|good area|area like/i)) return { line: "fair", card: "fair" };
+  if (has(/crime|\bsafe(ty)?\b|school|demographic|who lives|(good|nice|bad|best) (area|neighbou?rhood)|(area|neighbou?rhood|neighbou?rs) like/i)) return { line: "fair", card: "fair" };
+  if (has(/\brent|\blease|tenant|landlord/i)) return { line: sell ? "rent_sell" : "rent", card: "rent" };
+  if (has(/\bsold\b|(recent|nearby|neighbou?rhood|local|last|latest) sales?|sell(s|ing)? for|sales (near|around|in)|\bcomps?\b|comparable/i)) return { line: "sales", card: "sales" };
+  if (has(/(interest|mortgage) rates?|rates? (going|doing|now|today|this|drop|fall|rise|high|low|up|down)|are rates|refinanc|wait for .*rate/i)) return { line: "rates", card: "rates" };
+  if (has(/(buyer|seller)[’']?s['’]? market|market|trend|inventory|going (up|down)|(rising|falling|dropping|forecast)|neighbou?rhood|days? (on|to)|how (long|fast|quickly)/i)) return { line: "market", card: "market" };
   if (has(/mortgage|month|down payment|afford|loan|interest|rate\b|financ/i)) return { line: "payment", card: "payment" };
   if (has(/take home|walk away with|net\b|proceeds|commission|closing cost|payoff|keep after|left after/i)) return { line: "net", card: "net" };
   if (has(/renovat|remodel|kitchen|bath|improv|upgrade|paint|roi|worth (doing|fixing)|garage|deck\b|siding|window|before (i|we) sell/i)) return { line: "reno", card: "works" };
@@ -23,8 +27,8 @@ export function answer(question: string, mode: Mode): Answer {
 }
 
 export const suggestions: Record<Mode, string[]> = {
-  buyer: ["Is it priced right?", "What should I check on the tour?", "What would it cost a month?", "What should we offer?", "Should we buy this home?"],
-  seller: ["What should we list it for?", "What is worth fixing before we sell?", "What would I take home?", "How do I get it ready for photos?", "Is now the right time to sell?"],
+  buyer: ["Is it a buyer’s market?", "What did similar homes sell for?", "Is it priced right?", "What are interest rates doing?", "Should we rent or buy?", "What would it cost a month?", "What should we offer?", "What should I check on the tour?", "Should we buy this home?"],
+  seller: ["Is it a seller’s market?", "What did similar homes sell for?", "What should we list it for?", "Would renting it out make sense?", "What is worth fixing before we sell?", "What would I take home?", "How do I get it ready for photos?", "Is now the right time to sell?"],
 };
 
 export const checklist = [

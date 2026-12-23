@@ -136,6 +136,15 @@ async function build(member: string, agentMember: string | null) {
        select sandbox_id, agency_id, actor, text, created_at from jsonb_populate_recordset(null::desk_log, $1::jsonb) order by created_at`,
       [JSON.stringify(log)],
     );
+    const line = (client_id: string, at: number, price: number, hold: string, days: number, more: Record<string, unknown> = {}) => ({ client_id, money_limit: 0, down: 20, musts: [], sent: { line: at, price, hold, at: ago(days) }, counter: null, answer: null, updated_at: ago(days), ...more });
+    const others = clients.filter((client) => client.agency_id !== home && client.account_id).slice(0, 26);
+    await insert(db, "decision", [
+      { ...line(mine, 0, 0, "open", 0), money_limit: 6400, sent: null, musts: [{ text: "A kitchen we can cook in from day one", met: true }, { text: "Room for a home office", met: true }, { text: "Less than 30 minutes to work", met: true }] },
+      line(ids["Jonah and Mia Clarke"], 795000, 780000, "money", 1),
+      line(ids["Walter Eriksen"], 872000, 890000, "money", 2),
+      line(ids["Aisha Coleman"], 512000, 540000, "money", 3),
+      ...others.map((client, i) => line(client.id as string, Math.round((client.budget as number) * 0.96), client.budget as number, ["money", "money", "homes", "must", "money", "open", "homes"][i % 7], 1 + pick(20))),
+    ]);
     await insert(db, "shortlist", [
       { id: randomUUID(), client_id: mine, address: "1907 Juniper Court", city: "Denver, CO 80238", price: 1145000, beds: 4, baths: 3, sqft: 2890, verdict: "maybe", created_at: ago(3) },
       { id: randomUUID(), client_id: mine, address: "560 Prairie Star Way", city: "Denver, CO 80238", price: 1310000, beds: 5, baths: 4, sqft: 3610, verdict: "maybe", created_at: ago(2) },

@@ -47,7 +47,7 @@ export function Columns({ title, note, data, series, format = String, axis = for
   };
   const hovered = at === null ? null : data[at];
   return (
-    <section className="card chart">
+    <section className="card col-chart">
       <div className="card-top"><h2>{title}</h2><button className="quiet" aria-pressed={table} onClick={() => setTable(!table)}>{table ? "Show chart" : "Show table"}</button></div>
       {note && <p className="sub">{note}</p>}
       {series.length > 1 && <ul className="legend">{series.map((item) => <li key={item.name}><i style={{ background: item.color }} />{item.name}</li>)}</ul>}
@@ -55,7 +55,7 @@ export function Columns({ title, note, data, series, format = String, axis = for
         <div className="scroll table-chart"><table><thead><tr><th>{" "}</th>{series.map((item) => <th key={item.name} className="num">{item.name}</th>)}</tr></thead>
           <tbody>{data.map((column) => <tr key={column.full}><td>{column.full}</td>{column.values.map((value, i) => <td key={i} className="num">{format(value)}</td>)}</tr>)}</tbody></table></div>
       ) : (
-        <div className="plot" ref={box} onPointerLeave={() => setAt(null)}>
+        <div className="col-plot" ref={box} onPointerLeave={() => setAt(null)}>
           {width > 0 && (
             <svg width={width} height={height + 26} role="group" aria-label={title}>
               {ticks.map((tick) => <g key={tick}><line x1={left} x2={width} y1={y(tick)} y2={y(tick)} className="grid" /><text x={left - 10} y={y(tick) + 4} textAnchor="end">{axis(tick)}</text></g>)}

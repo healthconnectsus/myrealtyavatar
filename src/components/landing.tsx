@@ -3,22 +3,31 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { advisor, advisors } from "@/lib/advisors";
+import { areas, dayName, last, type Market } from "@/lib/market";
 import { job, money, short } from "@/lib/money";
 import type { AdvisorId, Work } from "@/lib/types";
 import { Clip } from "./clip";
 import { Icon } from "./icon";
+import { Leaning, Loading, Sources, Trends } from "./market-parts";
 import { SiteFooter } from "./site-footer";
 import { NO_ROOM, Stage, type StageHandle } from "./stage";
+import { useMarket } from "./use-market";
 import { totals, ValueLab } from "./value-lab";
 
 /** Parts of the house in the photo that can be tapped; their places are in landing.css. */
 const pins = [["siding", "Siding"], ["door", "Front door"], ["stone", "Stone front"], ["garage", "Garage door"]] as const;
 
-export function Landing() {
+const questions = ["What did similar homes sell for?", "What are interest rates doing?", "Should we rent or buy?", "Is it priced right?", "Should we buy this home?"];
+
+export function Landing({ first }: { first: Market }) {
   const [who, setWho] = useState<AdvisorId>("nina");
   const [line, setLine] = useState<string | null>(null);
   const [works, setWorks] = useState<Work[]>([{ id: "stone", cost: 11702 }]);
   const stage = useRef<StageHandle>(null);
+  const [side, setSide] = useState<"buyer" | "seller">("buyer");
+  const { market, failed, area, setArea } = useMarket("Denver, CO", first);
+  const shown = market?.area.id === area ? market : null;
+  const rate = last(first.national.rate30);
   const now = advisor(who);
   const sum = totals(works);
   const start = `/home?with=${who}`;
@@ -38,7 +47,7 @@ export function Landing() {
         </div>
         <header className="top">
           <Link href="/"><img src="/brand/logo-light.webp" alt="MyRealtyAvatar" width={736} height={172} /></Link>
-          <nav aria-label="Main"><a href="#viewing">How it works</a><a href="#value">Renovation value</a><a href="#advisors">Advisors</a></nav>
+          <nav aria-label="Main"><a href="#market">Market data</a><a href="#viewing">How it works</a><a href="#value">Renovation value</a><a href="#advisors">Advisors</a></nav>
           <Link className="top-signin" href="/signin">Sign in</Link>
           <Link className="btn light" href={start}>Open the demo</Link>
         </header>
@@ -49,11 +58,26 @@ export function Landing() {
         <button className="hear" onClick={() => (line ? stage.current?.stop() : stage.current?.say("hello"))}><Icon name={line ? "stop" : "play"} />{line ? "Stop" : `Meet ${now.name}`}</button>
         <h1>Walk in knowing what it’s worth.</h1>
         <div className="slab-row">
-          <p>{now.name} is an AI advisor for people buying or selling a home. Tap the house to see what an upgrade adds at resale.</p>
+          <p>{now.name} brings you the numbers on prices, trends, interest rates and rents, so you can decide whether to buy, sell or wait. Tap the house to see what an upgrade adds.</p>
           <p className="tally" aria-live="polite">{works.length ? <>Spend <b>{money(sum.cost)}</b>, add <b>{money(sum.adds)}</b></> : "Nothing picked yet"}<small>National averages, 2025</small></p>
           <Link className="btn hot big" href={start}>Walk through with {now.name}</Link>
         </div>
       </main>
+
+      <section className="market wrap" id="market">
+        <h2>First the numbers, then the decision</h2>
+        <div className="market-bar">
+          <label className="area-pick">Area <select value={area} onChange={(event) => setArea(event.target.value)}>{areas.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <div className="switch" role="group" aria-label="Your side">{(["buyer", "seller"] as const).map((mode) => <button key={mode} aria-pressed={side === mode} onClick={() => setSide(mode)}>{mode === "buyer" ? "Buying" : "Selling"}</button>)}</div>
+          {rate && <p>30-year mortgage rate <b>{rate[1].toFixed(2)}%</b> <span className="hint">{dayName(rate[0])}</span></p>}
+        </div>
+        {shown ? <div className="market-grid"><Leaning market={shown} mode={side} /><Trends market={shown} /></div> : <Loading failed={failed} />}
+        <div className="market-ask">
+          <b>Ask {now.name}</b>
+          <div className="chips">{questions.map((text) => <Link key={text} href={`/home?with=${who}&ask=${encodeURIComponent(text)}`}>{text}</Link>)}</div>
+        </div>
+        {shown && <Sources market={shown} />}
+      </section>
 
       <section className="viewing wrap" id="viewing">
         <h2>One viewing, from the driveway to the decision</h2>
@@ -102,12 +126,12 @@ export function Landing() {
       <section className="sides wrap">
         <div className="buy">
           <h2>Buying</h2>
-          <ul><li>Know what to check on the tour</li><li>Compare the price with homes nearby</li><li>See the monthly payment before you fall for it</li><li>Set your walk-away number</li></ul>
+          <ul><li>See who has more room to negotiate</li><li>Compare the price with homes nearby</li><li>Test renting against buying</li><li>Know the payment at today’s rate</li></ul>
           <Link className="btn" href={start}>Tour the demo home</Link>
         </div>
         <div className="sell">
           <h2>Selling</h2>
-          <ul><li>Fix only what pays back</li><li>Get every room ready for photos</li><li>See what you’d take home</li><li>Hand the seller a finished presentation</li></ul>
+          <ul><li>Know how long homes take to sell</li><li>Fix only what pays back</li><li>See what you’d take home</li><li>Hand the seller a finished presentation</li></ul>
           <Link className="btn" href={start}>Prepare the demo home</Link>
         </div>
       </section>
@@ -137,6 +161,7 @@ export function Landing() {
           <details><summary>Is the advisor a real person?</summary><p>No. The advisors are AI avatars with computer-made faces and voices. In this demo they give prepared answers, so they can’t replace your agent, your inspector or your lender.</p></details>
           <details><summary>Who can hear my voice notes?</summary><p>Only you, until you press “Share with team”. Then the people who joined with your invitation link can hear them.</p></details>
           <details><summary>What happens to what I add?</summary><p>Notes, photos and messages are stored for your demo home and deleted 14 days after you open it. You can delete everything sooner in the home’s details. Please don’t add anything confidential to a demo.</p></details>
+          <details><summary>Is the market data real?</summary><p>Mortgage rates, asking prices, days on the market, homes for sale, home values and the rent trend are real and come from public sources, with their dates. They cover 32 metro areas and the whole country, not single streets. The sales near the sample home are made up and marked “Sample data”.</p></details>
           <details><summary>Where do the renovation numbers come from?</summary><p>They are national averages from the 2025 Cost vs. Value report, which compares what a job costs with what it adds at resale. Local numbers can be very different, so get quotes and ask an agent who knows the street.</p></details>
           <details><summary>Is 2841 Willow Creek Lane for sale?</summary><p>No. The address, the price, the teammates and the photos are all made up for the demo. You can replace them with a home of your own.</p></details>
         </div>
