@@ -33,7 +33,7 @@ export function Join({ token, home, already, leaving }: { token: string; home: {
               setBusy(true);
               setError("");
               const response = await fetch("/api/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, name }) }).catch(() => null);
-              if (response?.ok) return router.push("/home");
+              if (response?.ok) return router.push(new URLSearchParams(location.search).has("walk") ? "/decide" : "/home");
               setError((await response?.json().catch(() => null))?.error ?? "Couldn’t reach the site. Try again.");
               setBusy(false);
             }}

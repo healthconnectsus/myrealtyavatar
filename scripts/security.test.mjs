@@ -42,13 +42,15 @@ const photo = (bytes = [0xff, 0xd8, 0xff], type = "image/jpeg", shared = "false"
 test("pages carry the protective headers", async () => {
   const front = await fetch(site);
   for (const name of ["content-security-policy", "strict-transport-security", "x-content-type-options", "x-frame-options", "referrer-policy", "permissions-policy"]) assert.ok(front.headers.get(name), name);
-  const [a, b] = await Promise.all([fetch(`${site}/home`), fetch(`${site}/home`)]);
-  const policy = a.headers.get("content-security-policy");
-  assert.match(policy, /script-src 'self' 'nonce-/);
-  assert.doesNotMatch(policy.match(/script-src[^;]*/)[0], /unsafe/);
-  assert.notEqual(policy, b.headers.get("content-security-policy"));
-  const nonce = policy.match(/'nonce-([^']+)'/)[1];
-  for (const [tag] of (await a.text()).matchAll(/<script\b[^>]*>/g)) assert.ok(tag.includes(nonce), tag);
+  for (const path of ["/home", "/decide"]) {
+    const [a, b] = await Promise.all([fetch(site + path), fetch(site + path)]);
+    const policy = a.headers.get("content-security-policy");
+    assert.match(policy, /script-src 'self' 'nonce-/);
+    assert.doesNotMatch(policy.match(/script-src[^;]*/)[0], /unsafe/);
+    assert.notEqual(policy, b.headers.get("content-security-policy"));
+    const nonce = policy.match(/'nonce-([^']+)'/)[1];
+    for (const [tag] of (await a.text()).matchAll(/<script\b[^>]*>/g)) assert.ok(tag.includes(nonce), tag);
+  }
 });
 
 test("another site cannot make changes", async () => {

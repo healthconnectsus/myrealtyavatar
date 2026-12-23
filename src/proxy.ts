@@ -15,4 +15,4 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/home/:path*", "/join/:path*", "/p/:path*"] };
+export const config = { matcher: ["/home/:path*", "/decide/:path*", "/join/:path*", "/p/:path*"] };
