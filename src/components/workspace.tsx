@@ -71,6 +71,8 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
   useEffect(() => {
     const picked = new URLSearchParams(location.search).get("with") ?? localStorage.getItem("advisor");
     if (advisors.some((item) => item.id === picked)) setWho(picked as AdvisorId);
+    const room = new URLSearchParams(location.search).get("tab"); // a link from the dashboard
+    if (tabs.some(([id]) => id === room)) setTab(room as Tab);
   }, []);
   useEffect(() => {
     document.title = `${unread ? `(${unread}) ` : ""}${property.address} | MyRealtyAvatar`;
