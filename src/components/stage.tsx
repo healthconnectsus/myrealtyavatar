@@ -1,0 +1,126 @@
+"use client";
+
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { advisor, lineText, type LineKey } from "@/lib/advisors";
+import type { AdvisorId } from "@/lib/types";
+
+/** The player from My Avatar and Me (public/avatar/player.js). */
+type Player = {
+  load(pack: unknown): Promise<boolean>;
+  setScene(url: string | null): Promise<void>;
+  say(text: string, sound?: string): Promise<boolean>;
+  stop(): void;
+  listening: boolean;
+  thinking: boolean;
+  sleepAfter: number;
+};
+type Page = Window & { Avatar?: new (canvas: HTMLCanvasElement) => Player; AVATARS?: Record<string, unknown> };
+
+const scripts = new Map<string, Promise<void>>();
+function script(src: string) {
+  if (!scripts.has(src))
+    scripts.set(
+      src,
+      new Promise((resolve, reject) => {
+        const tag = document.createElement("script");
+        tag.src = src;
+        tag.onload = () => resolve();
+        tag.onerror = () => {
+          scripts.delete(src);
+          reject(new Error("The avatar could not be loaded."));
+        };
+        document.head.append(tag);
+      }),
+    );
+  return scripts.get(src)!;
+}
+
+/** Two clear pixels: with this as the scene the advisor stands free, in front of whatever the page shows. */
+export const NO_ROOM = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAC0lEQVR4nGNgQAcAABIAAXfx+gAAAAAASUVORK5CYII=";
+
+export type StageHandle = { say(key: LineKey): Promise<boolean>; stop(): void; mood(state: "listening" | "thinking" | null): void };
+
+/** The living advisor. The portrait shows at once; the moving face replaces it when it has loaded. */
+export function Stage({ who, scene, muted = false, onLine, ref }: {
+  who: AdvisorId;
+  scene: string | null;
+  muted?: boolean;
+  onLine?: (text: string | null) => void;
+  ref?: Ref<StageHandle>;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const player = useRef<Player | null>(null);
+  const [live, setLive] = useState<AdvisorId | null>(null);
+  const run = useRef(0);
+
+  useEffect(() => {
+    let gone = false;
+    (async () => {
+      await script("/avatar/player.js");
+      await script(`/avatar/${who}.js`);
+      const page = window as Page;
+      if (gone || !canvas.current || !page.Avatar) return;
+      if (!player.current) {
+        player.current = new page.Avatar(canvas.current);
+        player.current.sleepAfter = 1e12;
+      }
+      await player.current.load(page.AVATARS![`${who}__business`]);
+      if (!gone) setLive(who);
+    })().catch((error) => console.warn(error)); // without WebGL the portrait stays, and the voice still plays
+    return () => {
+      gone = true;
+    };
+  }, [who]);
+
+  useEffect(() => {
+    if (live) player.current?.setScene(scene).catch(() => {});
+  }, [live, scene]);
+
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const stop = () => {
+    run.current++;
+    player.current?.stop();
+    audio.current?.pause();
+    onLine?.(null);
+  };
+  useEffect(() => () => {
+    player.current?.stop();
+    audio.current?.pause();
+  }, []);
+
+  useImperativeHandle(ref, () => ({
+    async say(key) {
+      stop();
+      const mine = run.current;
+      const text = lineText(who, key);
+      const sound = `/voices/${who}-${key}.mp3`;
+      onLine?.(text);
+      let done = true;
+      try {
+        if (player.current && live === who) done = await player.current.say(text, muted ? undefined : sound);
+        else if (!muted) {
+          const tag = (audio.current = new Audio(sound));
+          await tag.play();
+          await new Promise((resolve) => (tag.onended = tag.onpause = tag.onerror = resolve));
+        } else await new Promise((resolve) => setTimeout(resolve, 900 + text.length * 60));
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 900 + text.length * 60)); // no sound: the words stay long enough to read
+      }
+      if (mine === run.current) onLine?.(null);
+      return done && mine === run.current;
+    },
+    stop,
+    mood(state) {
+      if (!player.current) return;
+      player.current.listening = state === "listening";
+      player.current.thinking = state === "thinking";
+    },
+  }));
+
+  return (
+    <div className="stage" style={scene ? { backgroundImage: `url(${scene})` } : undefined}>
+      {live !== who && <img className="stage-still" src={`/avatar/${who}.webp`} alt={`${advisor(who).name}, AI real estate advisor`} />}
+      <canvas ref={canvas} className={live === who ? "on" : ""} role="img" aria-label={`${advisor(who).name}, AI real estate advisor`} />
+    </div>
+  );
+}
