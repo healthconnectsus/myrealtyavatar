@@ -104,7 +104,7 @@ export function Decide({ desk, tools, rate }: { desk: UserDesk; tools: Tools; ma
           </ul>
           <p className="sub">{seller ? "After a 5% commission, 1.5% closing costs and your mortgage payoff." : `Loan only, over 30 years at ${rate}%. Tax and insurance come on top.`}{desk.me.sandbox && " The similar homes are made up."}</p>
         </Card>
-        <Card title="What it must have">
+        <Card title={seller ? "What has to be true first" : "What it must have"}>
           {mine.musts.length ? (
             <ul className="musts">{mine.musts.map((item, i) => (
               <li key={i}><span>{item.text}</span>
