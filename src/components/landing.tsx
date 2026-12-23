@@ -88,7 +88,8 @@ export function Landing({ first }: { first: Market }) {
   const fixing = step === "answer" && visit.worry === "fix" && visit.side !== "think";
   return (
     <>
-      <div className={`arrive ${entering ? "entering" : ""} ${step === "hello" || step === "back" || fixing ? "" : "talking"}`}>
+      <div className={`front ${entering ? "entering" : ""} ${fixing ? "fixing" : step === "hello" || step === "back" ? "" : "talking"}`}>
+      <div className="arrive">
         <div className="house">
           <img src="/house/front.webp" alt="A modern farmhouse at dusk with its lights on" width={1536} height={1024} fetchPriority="high" />
           {fixing && pins.map(([id, name]) => {
@@ -106,8 +107,8 @@ export function Landing({ first }: { first: Market }) {
           <Link className="top-signin" href="/signin">Sign in</Link>
           <Link className="btn light" href={start}>Open the demo</Link>
         </header>
-        <div className="guide"><Stage ref={stage} who={who} scene={NO_ROOM} muted={muted} onLine={setLine} /></div>
       </div>
+      <div className="guide"><Stage ref={stage} who={who} scene={NO_ROOM} muted={muted} onLine={setLine} /></div>
       <main className="slab">
         <div className="hear">
           <button onClick={() => (line ? stage.current?.stop() : stage.current?.say(lineFor(step, visit.side)))}><Icon name={line ? "stop" : "play"} />{line ? "Stop" : `Hear ${now.name}`}</button>
@@ -131,6 +132,7 @@ export function Landing({ first }: { first: Market }) {
           problem={problem}
         />
       </main>
+      </div>
 
       <section className="market wrap" id="market">
         <h2>First the numbers, then the decision</h2>
