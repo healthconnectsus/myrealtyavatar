@@ -1,5 +1,6 @@
 import { one, query } from "@/lib/db";
 import { cleanAnswers, danielSays, finished, type Answers, type Decision } from "@/lib/decide";
+import { readBody } from "@/lib/guard";
 import { addEvent, ownPage, Refused, requireMe, route } from "@/lib/home";
 import type { Mode } from "@/lib/types";
 import { checkWatches } from "@/lib/watch";
@@ -27,7 +28,7 @@ export const PUT = (request: Request) =>
   route(async () => {
     await ownPage();
     const me = await requireMe();
-    const body = await request.json();
+    const body = await readBody(request);
     if (body.answers) {
       const answers = cleanAnswers(body.answers);
       const done = finished(answers);

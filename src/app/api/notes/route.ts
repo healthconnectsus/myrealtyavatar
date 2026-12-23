@@ -1,4 +1,5 @@
 import { one } from "@/lib/db";
+import { readForm } from "@/lib/guard";
 import { addEvent, ownPage, Refused, requireMe, roomFor, route, text } from "@/lib/home";
 
 const MAX = 3_000_000;
@@ -7,7 +8,7 @@ export const POST = (request: Request) =>
   route(async () => {
     await ownPage();
     const me = await requireMe();
-    const form = await request.formData();
+    const form = await readForm(request);
     const file = form.get("audio");
     const body = text(form.get("body"), 1500);
     let audio: Buffer | null = null;
@@ -24,7 +25,7 @@ export const POST = (request: Request) =>
     const title = text(form.get("title"), 90) || (body ? body.split(/(?<=[.!?])\s/)[0].slice(0, 90) : "Voice note");
     const note = await one<{ id: string }>(
       "insert into note (home_id, member_id, title, body, audio, mime, seconds, shared) values ($1, $2, $3, $4, $5, $6, $7, $8) returning id",
-      [me.home_id, me.id, title, body, audio, mime, Math.min(600, Math.round(Number(form.get("seconds")) || 0)), shared],
+      [me.home_id, me.id, title, body, audio, mime, Math.min(600, Math.max(0, Math.round(Number(form.get("seconds")) || 0))), shared],
     );
     if (shared) await addEvent(me.home_id, me.id, "note", title, note!.id);
     return { id: note!.id };

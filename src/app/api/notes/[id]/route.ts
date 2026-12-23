@@ -1,4 +1,5 @@
 import { one, query } from "@/lib/db";
+import { readBody } from "@/lib/guard";
 import { addEvent, ownPage, Refused, requireMe, route, uuid } from "@/lib/home";
 
 type Context = { params: Promise<{ id: string }> };
@@ -29,7 +30,7 @@ export const PATCH = (request: Request, { params }: Context) =>
   route(async () => {
     await ownPage();
     const me = await requireMe();
-    const shared = (await request.json()).shared === true;
+    const shared = (await readBody(request)).shared === true;
     const note = await one<{ id: string; title: string }>("update note set shared = $3 where id = $1 and member_id = $2 and shared <> $3 returning id, title", [
       uuid((await params).id), me.id, shared,
     ]);

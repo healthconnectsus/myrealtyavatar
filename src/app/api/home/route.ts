@@ -1,6 +1,7 @@
 import { checkWatches } from "@/lib/watch";
 import { query } from "@/lib/db";
-import { addEvent, findMe, forget, openHome, ownPage, readHome, Refused, requireMe, route, text } from "@/lib/home";
+import { readBody } from "@/lib/guard";
+import { addEvent, findMe, forget, isUuid, newInvite, openHome, ownPage, readHome, Refused, requireMe, route, text } from "@/lib/home";
 import { catalogue, money } from "@/lib/money";
 import type { Deck, Work } from "@/lib/types";
 
@@ -26,7 +27,7 @@ export const PATCH = (request: Request) =>
   route(async () => {
     await ownPage();
     const me = await requireMe();
-    const body = await request.json();
+    const body = await readBody(request);
     const set = (column: string, value: unknown) => query(`update home set ${column} = $2 where id = $1`, [me.home_id, value]);
 
     if (body.property) {
@@ -60,7 +61,7 @@ export const PATCH = (request: Request) =>
         title: text(d.title, 70, "Our plan for your home"),
         intro: text(d.intro, 220),
         steps: (Array.isArray(d.steps) ? d.steps : []).map((step) => text(step, 90)).filter(Boolean).slice(0, 5),
-        photos: (Array.isArray(d.photos) ? d.photos : []).filter((id) => typeof id === "string").slice(0, 6),
+        photos: (Array.isArray(d.photos) ? d.photos : []).filter(isUuid).slice(0, 6),
         advisor: ["nina", "mateo", "amara", "aiko"].includes(d.advisor) ? d.advisor : "nina",
       };
       await set("deck", JSON.stringify(deck));
@@ -70,6 +71,10 @@ export const PATCH = (request: Request) =>
       if (body.published) await addEvent(me.home_id, me.id, "deck", "published the presentation");
     }
     if (body.share === "works") await addEvent(me.home_id, me.id, "value", text(body.text, 200, "updated the renovation plan"));
+    if (body.newInvite === true) {
+      if (!me.is_owner) throw new Refused("Only the person who opened this home can do that.", 403);
+      await newInvite(me.home_id);
+    }
     if (body.name) await query("update member set name = $2 where id = $1", [me.id, text(body.name, 40, me.name)]);
   });
 
