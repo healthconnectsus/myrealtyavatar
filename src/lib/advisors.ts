@@ -48,6 +48,15 @@ export const lines = {
   d_net_against: "That money has to buy your next home, too. Here’s what borrowing costs.",
   d_home_for: "You’ve walked every room now. Trust what you felt.",
   d_home_against: "Every home has a list. Here’s yours.",
+  g_buy: "Good. Where are you looking?",
+  g_sell: "Good. Where is your home?",
+  g_both: "That’s a lot to line up. Let’s start with the home you have. Where is it?",
+  g_think: "That’s fine, there’s no rush here. Which area are you curious about?",
+  g_price_buy: "What price do you have in mind? A rough number is enough.",
+  g_price_sell: "What do you think it’s worth, and what do you still owe? Rough numbers are enough.",
+  g_worry: "And what matters most to you right now?",
+  g_answer: "Here’s what the numbers say. When you’re ready, let’s walk through and decide.",
+  g_back: "Welcome back. Shall we pick up where we left off?",
   noted: "Got it. Your note is saved.",
   shared: "Done. Your team can see it now.",
   photos: "Nice. I added your photos to the house file.",
@@ -57,5 +66,6 @@ export const lines = {
   deck_price: "This is the price we suggest, and what you could take home.",
   deck_next: "And here’s what happens next. Shall we pick a date?",
 } as const;
-export type LineKey = keyof typeof lines | "hello";
-export const lineText = (id: AdvisorId, key: LineKey) => (key === "hello" ? advisor(id).line : lines[key]);
+export type LineKey = keyof typeof lines | "hello" | "welcome";
+const welcome = (id: AdvisorId) => `Hi, I’m ${advisor(id).name}. How may I help you? Are you buying, selling, or still thinking about it?`;
+export const lineText = (id: AdvisorId, key: LineKey) => (key === "hello" ? advisor(id).line : key === "welcome" ? welcome(id) : lines[key]);

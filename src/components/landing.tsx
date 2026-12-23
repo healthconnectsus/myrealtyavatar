@@ -6,12 +6,15 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { advisor, advisors } from "@/lib/advisors";
 import { areas, dayName, last, type Market } from "@/lib/market";
 import { job, money, short } from "@/lib/money";
-import type { AdvisorId, Work } from "@/lib/types";
+import { homeFrom, isOurs, lineFor, modeOf, worryOf, type Step, type Visit } from "@/lib/greet";
+import type { AdvisorId, HomeState, Work } from "@/lib/types";
 import { Clip } from "./clip";
+import { Greeter, type Going } from "./greeter";
 import { Icon } from "./icon";
 import { Leaning, Loading, Sources, Trends } from "./market-parts";
 import { SiteFooter } from "./site-footer";
 import { NO_ROOM, Stage, type StageHandle } from "./stage";
+import { call } from "./use-home";
 import { useMarket } from "./use-market";
 import { totals, ValueLab } from "./value-lab";
 
@@ -26,7 +29,8 @@ export function Landing({ first }: { first: Market }) {
   const [works, setWorks] = useState<Work[]>([{ id: "stone", cost: 11702 }]);
   const stage = useRef<StageHandle>(null);
   const [side, setSide] = useState<"buyer" | "seller">("buyer");
-  const { market, failed, area, setArea } = useMarket("Denver, CO", first);
+  const view = useMarket("Denver, CO", first);
+  const { market, failed, area, setArea } = view;
   const shown = market?.area.id === area ? market : null;
   const rate = last(first.national.rate30);
   const now = advisor(who);
@@ -34,23 +38,60 @@ export function Landing({ first }: { first: Market }) {
   const start = `/home?with=${who}`;
   const walk = `/decide?with=${who}`;
   const [entering, setEntering] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [step, setStep] = useState<Step>("hello");
+  const [visit, setVisit] = useState<Visit>({});
   const router = useRouter();
   useEffect(() => router.prefetch("/decide"), [router]);
+
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   /** The camera goes in through the front door, and the walk starts on the other side. */
-  const enter = (event: MouseEvent) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    event.preventDefault();
+  const throughTheDoor = async () => {
     stage.current?.stop();
+    if (still()) return;
     window.scrollTo({ top: 0, behavior: "smooth" });
     setEntering(true);
-    setTimeout(() => router.push(walk), 1000);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   };
+  /** Puts the visitor's numbers into their demo home, then opens it. A home they filled in themselves is left alone. */
+  const goIn = async (told: Visit, to: Going) => {
+    if (busy) return;
+    setBusy(true);
+    setProblem("");
+    try {
+      const mine = homeFrom(told);
+      if (mine) {
+        await call("/api/home", "POST");
+        const home = (await call("/api/home", "GET")) as HomeState;
+        if (home.members.find((person) => person.me)?.is_owner && isOurs(home.property)) await call("/api/home", "PATCH", mine);
+      }
+      const question = worryOf(told)?.[2];
+      if (to === "ask" && question) {
+        sessionStorage.setItem("ask", question);
+        return router.push(start);
+      }
+      await throughTheDoor();
+      router.push(walk);
+    } catch (reason) {
+      setProblem((reason as Error).message);
+      setBusy(false);
+      setEntering(false);
+    }
+  };
+  const enter = (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || still()) return;
+    event.preventDefault();
+    throughTheDoor().then(() => router.push(walk));
+  };
+  const fixing = step === "answer" && visit.worry === "fix" && visit.side !== "think";
   return (
     <>
-      <div className={`arrive ${entering ? "entering" : ""}`}>
+      <div className={`arrive ${entering ? "entering" : ""} ${step === "hello" || step === "back" || fixing ? "" : "talking"}`}>
         <div className="house">
           <img src="/house/front.webp" alt="A modern farmhouse at dusk with its lights on" width={1536} height={1024} fetchPriority="high" />
-          {pins.map(([id, name]) => {
+          {fixing && pins.map(([id, name]) => {
             const on = works.some((work) => work.id === id);
             return (
               <button key={id} className={`pin pin-${id}`} aria-pressed={on} onClick={() => setWorks(on ? works.filter((work) => work.id !== id) : [...works, { id, cost: job(id).cost }])}>
@@ -64,17 +105,30 @@ export function Landing({ first }: { first: Market }) {
           <nav aria-label="Main"><a href="#market">Market data</a><a href="#viewing">How it works</a><a href="#value">Renovation value</a><a href="#advisors">Advisors</a></nav>
           <Link className="btn light" href={start}>Open the demo</Link>
         </header>
-        <div className="guide"><Stage ref={stage} who={who} scene={NO_ROOM} onLine={setLine} /></div>
-        {line && <p className="guide-line" aria-live="polite">{line}</p>}
+        <div className="guide"><Stage ref={stage} who={who} scene={NO_ROOM} muted={muted} onLine={setLine} /></div>
       </div>
       <main className="slab">
-        <button className="hear" onClick={() => (line ? stage.current?.stop() : stage.current?.say("hello"))}><Icon name={line ? "stop" : "play"} />{line ? "Stop" : `Meet ${now.name}`}</button>
-        <h1>Walk in knowing what it’s worth.</h1>
-        <div className="slab-row">
-          <p>{now.name} brings you the numbers on prices, trends, interest rates and rents, so you can decide whether to buy, sell or wait. Tap the house to see what an upgrade adds.</p>
-          <p className="tally" aria-live="polite">{works.length ? <>Spend <b>{money(sum.cost)}</b>, add <b>{money(sum.adds)}</b></> : "Nothing picked yet"}<small>National averages, 2025</small></p>
-          <Link className="btn hot big" href={walk} onClick={enter}>Walk in with {now.name}</Link>
+        <div className="hear">
+          <button onClick={() => (line ? stage.current?.stop() : stage.current?.say(lineFor(step, visit.side)))}><Icon name={line ? "stop" : "play"} />{line ? "Stop" : `Hear ${now.name}`}</button>
+          <button aria-pressed={muted} aria-label={muted ? "Turn the voice on" : "Turn the voice off"} onClick={() => { if (!muted) stage.current?.stop(); setMuted(!muted); }}><Icon name={muted ? "mute" : "sound"} /></button>
         </div>
+        <Greeter
+          who={who}
+          name={now.name}
+          view={view}
+          say={(next, told) => stage.current?.say(lineFor(next, told))}
+          onVisit={(told, next) => {
+            setVisit(told);
+            setStep(next);
+            setProblem("");
+            if (told.side) setSide(modeOf(told.side));
+          }}
+          onGo={goIn}
+          onQuestion={(text) => { sessionStorage.setItem("ask", text); router.push(start); }}
+          tally={<p className="tally" aria-live="polite">{works.length ? <>Spend <b>{money(sum.cost)}</b>, add <b>{money(sum.adds)}</b></> : "Nothing picked yet"}</p>}
+          busy={busy}
+          problem={problem}
+        />
       </main>
 
       <section className="market wrap" id="market">
@@ -98,7 +152,7 @@ export function Landing({ first }: { first: Market }) {
         <div className="clash-in">
           <h2>Mateo says yes. Aiko says not so fast.</h2>
           <p>Walk the home, hear both sides argue with your numbers, and call each point yourself. Then compare with your partner, who answered without seeing yours.</p>
-          <Link className="btn light big" href={walk}>Be the judge</Link>
+          <Link className="btn light big" href={walk} onClick={enter}>Be the judge</Link>
         </div>
       </section>
 

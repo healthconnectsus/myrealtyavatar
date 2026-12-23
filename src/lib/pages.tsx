@@ -200,11 +200,12 @@ export const pages: Record<string, Page> = {
           <thead><tr><th>Name</th><th>What it does</th><th>How long</th></tr></thead>
           <tbody>
             <tr><td>mra_key</td><td>A cookie that opens your demo home, set when you open one or join a team</td><td>14 days</td></tr>
+            <tr><td>visit</td><td>Browser storage that remembers what you told the advisor on the front page, so you can pick up where you left off. We get these answers only when you walk into the demo home with them.</td><td>Until you start fresh or clear it</td></tr>
             <tr><td>advisor</td><td>Browser storage that remembers which advisor you picked. It isn’t sent to us.</td><td>Until you clear it</td></tr>
           </tbody>
         </table></div>
         <p>There are no advertising or analytics cookies. That’s why you don’t see a cookie banner.</p>
-        <p>You can delete both in your browser’s settings. Without the cookie, you can’t get back into your demo home.</p>
+        <p>You can delete them in your browser’s settings. Without the cookie, you can’t get back into your demo home.</p>
       </>
     ),
   },

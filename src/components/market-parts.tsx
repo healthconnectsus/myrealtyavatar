@@ -1,5 +1,6 @@
 "use client";
 
+import { exampleRent } from "@/lib/decide";
 import { useState } from "react";
 import { assumed, change, dayName, last, leaning, monthName, percent, rentOrBuy, saleRate, sampleSales, valueBefore, type Market, type Point } from "@/lib/market";
 import { money, payment, short } from "@/lib/money";
@@ -78,7 +79,7 @@ export function Sales({ home }: { home: Property }) {
           <thead><tr><th>Sample sale</th><th>Sold for</th><th>Per sq ft</th></tr></thead>
           <tbody>
             {sampleSales.map((sale) => <tr key={sale.street}><td><b>{sale.street}</b><span>{sale.beds} bd · {sale.sqft.toLocaleString("en-US")} sq ft · {sale.when}</span><span>{sale.note}</span></td><td>{money(sale.price)}</td><td>{money(sale.price / sale.sqft)}</td></tr>)}
-            <tr className="mine"><td><b>{home.address}</b><span>{home.beds} bd · {home.sqft.toLocaleString("en-US")} sq ft · {home.mode === "seller" ? "your price" : "asking"}</span></td><td>{money(home.price)}</td><td>{money(mine)}</td></tr>
+            <tr className="mine"><td><b>{home.address}</b><span>{home.beds > 0 && `${home.beds} bd · `}{home.sqft.toLocaleString("en-US")} sq ft · {home.mode === "seller" ? "your price" : "asking"}</span></td><td>{money(home.price)}</td><td>{money(mine)}</td></tr>
           </tbody>
         </table>
       </div>
@@ -112,7 +113,7 @@ export function Rates({ market, home }: { market: Market; home: Property }) {
 }
 
 export function RentBuy({ market, home }: { market: Market | null; home: Property }) {
-  const [rent, setRent] = useState(Math.round((home.price * 0.0035) / 50) * 50);
+  const [rent, setRent] = useState(exampleRent(home.price));
   const [years, setYears] = useState(7);
   const [growth, setGrowth] = useState(3);
   const rate = (market && last(market.national.rate30)?.[1]) || 7.15;

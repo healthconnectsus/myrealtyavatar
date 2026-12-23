@@ -130,7 +130,8 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
     if (asked.current) return;
     asked.current = true;
     const wanted = new URLSearchParams(location.search);
-    const first = wanted.get("ask");
+    const first = wanted.get("ask") ?? sessionStorage.getItem("ask");
+    sessionStorage.removeItem("ask");
     if (!first) return;
     history.replaceState(null, "", "/home");
     const result = answer(first.slice(0, 240), property.mode);
@@ -153,7 +154,7 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
       <header className="ws-top">
         <Link href="/" className="ws-logo"><img src="/brand/logo.webp" alt="MyRealtyAvatar" /></Link>
         <button className="ws-home" onClick={() => setEditing(true)} title="Edit the home’s details">
-          <b>{property.address}</b><span>{money(property.price)} · {property.beds} bd · {property.baths} ba · {property.sqft.toLocaleString("en-US")} sq ft</span><Icon name="pencil" />
+          <b>{property.address}</b><span>{money(property.price)} · {property.beds > 0 && `${property.beds} bd · `}{property.baths > 0 && `${property.baths} ba · `}{property.sqft.toLocaleString("en-US")} sq ft</span><Icon name="pencil" />
         </button>
         <div className="switch" role="group" aria-label="Your side">
           {(["buyer", "seller"] as const).map((mode) => (
