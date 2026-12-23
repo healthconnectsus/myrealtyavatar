@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { assumed, change, cutShare, dayName, last, leaning, monthName, percent, rentOrBuy, saleRate, sampleSales, valueBefore, type Market, type Point } from "@/lib/market";
+import { assumed, change, dayName, last, leaning, monthName, percent, rentOrBuy, saleRate, sampleSales, valueBefore, type Market, type Point } from "@/lib/market";
 import { money, payment, short } from "@/lib/money";
 import type { Property } from "@/lib/types";
 import { Icon } from "./icon";
@@ -14,7 +14,7 @@ export const Move = ({ value, months = "a year" }: { value?: number; months?: st
 function Step({ points, unit }: { points: Point[]; unit: "days" | "cuts" }) {
   const [now, then] = [last(points), valueBefore(points)];
   if (!now || then === undefined) return null;
-  const by = unit === "days" ? Math.round(now[1] - then) : Math.round(now[1] * 100) - Math.round(then * 100);
+  const by = unit === "days" ? Math.round(now[1] - then) : Math.round((now[1] - then) * 1000) / 10;
   return <span className="move">{by ? `${by > 0 ? "▲" : "▼"} ${Math.abs(by)} ${unit === "days" ? "day" : "point"}${Math.abs(by) === 1 ? "" : "s"} in a year` : "Same as a year ago"}</span>;
 }
 
@@ -46,14 +46,14 @@ const views = {
   sqft: { name: "Per sq ft", label: "Median asking price per square foot", show: (v: number) => money(v) },
   days: { name: "Days for sale", label: "Median days on the market", show: (v: number) => `${Math.round(v)} days` },
   homes: { name: "Homes for sale", label: "Homes for sale", show: (v: number) => Math.round(v).toLocaleString("en-US") },
-  cuts: { name: "Price cuts", label: "Share of homes that cut their price", show: (v: number) => `${Math.round(v * 100)}%` },
+  cuts: { name: "Price cuts", label: "Share of homes that cut their price", show: (v: number) => percent(v) },
 } as const;
 type View = keyof typeof views;
 
 /** The five area figures. Picking one draws its history. */
 export function Trends({ market }: { market: Market }) {
   const [view, setView] = useState<View>("price");
-  const points = (key: View): Point[] => (key === "cuts" ? cutShare(market.area) : market.area.series[key]);
+  const points = (key: View): Point[] => market.area.series[key];
   return (
     <div className="trends">
       <div className="figures" role="group" aria-label="Choose a figure">
@@ -62,7 +62,7 @@ export function Trends({ market }: { market: Market }) {
           return now && <button key={key} aria-pressed={view === key} onClick={() => setView(key)}><span>{views[key].name}</span><b>{views[key].show(now[1])}</b>{key === "days" || key === "cuts" ? <Step points={points(key)} unit={key} /> : <Move value={change(points(key))} />}</button>;
         })}
       </div>
-      <LineChart key={view + market.area.id} points={points(view)} label={views[view].label} show={views[view].show} when={monthName} />
+      {points(view).length < 6 ? <p className="hint">We have this figure for {points(view).map(([date, value]) => `${monthName(date)} (${views[view].show(value)})`).join(" and ")}. The chart starts once there are more months.</p> : <LineChart key={view + market.area.id} points={points(view)} label={views[view].label} show={views[view].show} when={monthName} />}
     </div>
   );
 }
@@ -193,7 +193,7 @@ export function marketNote(market: Market, home: Property) {
 }
 
 export const Sources = ({ market }: { market: Market }) => (
-  <p className="hint">Asking prices, days, homes for sale and price cuts: Realtor.com. Rates: Freddie Mac. Home values: Federal Housing Finance Agency. Rents: Bureau of Labor Statistics. All retrieved from FRED, Federal Reserve Bank of St. Louis. {!market.live && "Some figures come from a copy we saved, because the source didn’t answer. "}<a href="/sources">About our numbers</a></p>
+  <p className="hint">Asking prices, days, homes for sale and price cuts: Realtor.com. Rates: Freddie Mac. Home values: Federal Housing Finance Agency. Rents: Bureau of Labor Statistics. {!market.live && "The latest update didn’t arrive, so these are the last figures we saved. "}<a href="/sources">About our numbers</a></p>
 );
 export const Loading = ({ failed }: { failed: boolean }) => <p className="hint" role="status">{failed ? "The market figures didn’t load. Check your connection and open this again." : "Getting the latest figures…"}</p>;
 export const NoteButton = ({ onClick }: { onClick: () => void }) => <button className="btn" onClick={onClick}><Icon name="plus" />Save these figures as a note</button>;

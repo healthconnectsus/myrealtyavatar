@@ -68,11 +68,6 @@ export const change = (points: Point[], months = 12) => {
   return now && then ? now[1] / then[1] - 1 : undefined;
 };
 export const valueBefore = (points: Point[], months = 12) => before(points, months)?.[1];
-/** Share of homes for sale that cut their price in the month. */
-export const cutShare = (area: AreaData): Point[] => {
-  const homes = new Map(area.series.homes);
-  return area.series.cuts.flatMap(([date, cuts]) => (homes.get(date) ? [[date, cuts / homes.get(date)!] as Point] : []));
-};
 
 export const percent = (value: number, digits = 1) => `${Math.abs(value * 100).toFixed(digits).replace(/\.0$/, "")}%`;
 export const monthName = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -88,9 +83,9 @@ export function leaning(area: AreaData) {
   if (days && daysThen) sign(`Homes take ${days[1]} days, ${days[1] === daysThen ? "the same as" : `${Math.abs(days[1] - daysThen)} ${days[1] > daysThen ? "more" : "fewer"} than`} a year ago`, days[1] / daysThen - 1, 0.03);
   const homes = change(area.series.homes);
   if (homes !== undefined) sign(move(homes, "Homes for sale are up", "Homes for sale are down", "Homes for sale are level with last year"), homes, 0.03);
-  const cuts = cutShare(area);
-  const cutNow = last(cuts);
-  if (cutNow) sign(`${percent(cutNow[1], 0)} of homes for sale cut their price that month`, cutNow[1] - 0.3, 0.05);
+  const cuts = last(area.series.cuts);
+  const cutsThen = valueBefore(area.series.cuts);
+  if (cuts && cutsThen !== undefined) sign(`${percent(cuts[1])} of homes cut their price in the month, ${Math.abs(cuts[1] - cutsThen) < 0.0005 ? "the same as" : `${cuts[1] > cutsThen ? "up from" : "down from"} ${percent(cutsThen)}`} a year ago`, cuts[1] - cutsThen, 0.005);
   const price = change(area.series.sqft);
   if (price !== undefined) sign(move(price, "Asking prices per square foot are up", "Asking prices per square foot are down", "Asking prices per square foot are flat"), -price, 0.01);
   const score = signs.reduce((sum, item) => sum + (item.to === "buyers" ? 1 : item.to === "sellers" ? -1 : 0), 0);
