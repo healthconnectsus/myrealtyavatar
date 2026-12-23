@@ -137,6 +137,7 @@ export function AnswerCard({ kind, home, market, failed, onTab, onNote }: { kind
           {home.mode === "buyer" ? <Row name={`Payment, 20% down at ${rate.toFixed(2)}%`} value={`${money(payment(home.price * 0.8, rate))} a month`} /> : <Row name="You keep, 5% commission and 2% costs" value={money(takeHome(home.price, home.payoff, 5, 2).net)} />}
           {home.is_sample && <Row name="Price against the sample sales" value={`${per >= saleRate() ? "+" : "−"}${Math.abs((per / saleRate() - 1) * 100).toFixed(1)}%`} />}
         </dl>
+        <a className="btn hot" href="/decide">Hear both sides, then decide</a>
         <b>{home.mode === "seller" ? "What must the sale do for you?" : "What must this home do for you?"}</b>
         {wants.map((want, i) => (
           <input key={i} aria-label={`Number ${i + 1}`} placeholder={(home.mode === "seller" ? ["Move by June", "Clear at least $450,000", "No work on weekends"] : ["A bedroom on the ground floor", "Under 35 minutes to work", "Room for a garden"])[i]} maxLength={120} value={want} required={i === 0} onChange={(event) => setWants(wants.map((entry, j) => (j === i ? event.target.value : entry)))} />

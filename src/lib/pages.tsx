@@ -157,6 +157,7 @@ export const pages: Record<string, Page> = {
         <h2>What we store</h2>
         <ul>
           <li><b>What you add to a demo home:</b> home details, voice recordings, typed notes, photos, messages, your renovation picks, your presentation, and the name you enter.</li>
+          <li><b>Your answers in the decision walk,</b> and the rate or price you asked us to watch.</li>
           <li><b>When you were last active,</b> so your team can see who is here now.</li>
           <li><b>A key in a cookie</b> that opens your demo home. Our database holds only a scrambled version of it.</li>
           <li><b>A scrambled version of your internet address,</b> kept for one to two days to stop abuse.</li>
@@ -165,6 +166,7 @@ export const pages: Record<string, Page> = {
         <h2>Who can see it</h2>
         <ul>
           <li><b>Private notes and photos:</b> not shown to anyone else on your team.</li>
+          <li><b>Decision walk:</b> your team sees that you finished it. Others in the same demo home see your answers only after they finish their own. When the rate or price you asked for is reached, your team is told.</li>
           <li><b>Shared items:</b> everyone who joined with your invitation link. Anyone who has that link can join, so send it with care.</li>
           <li><b>A published presentation:</b> anyone who has its link, including the price and the mortgage payoff, until you take it offline.</li>
           <li><b>We</b> can access stored data when we need to run, repair or protect the site.</li>
