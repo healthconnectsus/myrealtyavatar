@@ -3,47 +3,55 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { advisor, advisors } from "@/lib/advisors";
-import { job, short } from "@/lib/money";
+import { job, money, short } from "@/lib/money";
 import type { AdvisorId, Work } from "@/lib/types";
 import { Clip } from "./clip";
 import { Icon } from "./icon";
-import { Stage, type StageHandle } from "./stage";
-import { ValueLab } from "./value-lab";
+import { NO_ROOM, Stage, type StageHandle } from "./stage";
+import { totals, ValueLab } from "./value-lab";
+
+/** Parts of the house in the photo that can be tapped; their places are in landing.css. */
+const pins = [["siding", "Siding"], ["door", "Front door"], ["stone", "Stone front"], ["garage", "Garage door"]] as const;
 
 export function Landing() {
   const [who, setWho] = useState<AdvisorId>("nina");
   const [line, setLine] = useState<string | null>(null);
-  const [works, setWorks] = useState<Work[]>([{ id: "door", cost: 2435 }, { id: "kitchen", cost: 28458 }]);
+  const [works, setWorks] = useState<Work[]>([{ id: "stone", cost: 11702 }]);
   const stage = useRef<StageHandle>(null);
   const now = advisor(who);
+  const sum = totals(works);
   const start = `/home?with=${who}`;
   return (
     <>
-      <div className="dusk">
+      <div className="arrive">
+        <div className="house">
+          <img src="/house/front.webp" alt="A modern farmhouse at dusk with its lights on" width={1536} height={1024} fetchPriority="high" />
+          {pins.map(([id, name]) => {
+            const on = works.some((work) => work.id === id);
+            return (
+              <button key={id} className={`pin pin-${id}`} aria-pressed={on} onClick={() => setWorks(on ? works.filter((work) => work.id !== id) : [...works, { id, cost: job(id).cost }])}>
+                <Icon name={on ? "check" : "plus"} /><span>{name}</span><b>+{short(job(id).adds)}</b>
+              </button>
+            );
+          })}
+        </div>
         <header className="top">
           <Link href="/"><img src="/brand/logo-light.webp" alt="MyRealtyAvatar" width={736} height={172} /></Link>
           <nav aria-label="Main"><a href="#viewing">How it works</a><a href="#value">Renovation value</a><a href="#advisors">Advisors</a></nav>
-          <Link className="btn light" href={start}>Open the demo home</Link>
+          <Link className="btn light" href={start}>Open the demo</Link>
         </header>
-        <main className="hero">
-          <div className="hero-words">
-            <h1>Bring an expert to every viewing.</h1>
-            <p>{now.name} walks the home with you. Your notes and photos stay together, your team knows what changed, and every decision gets easier.</p>
-            <div className="row"><Link className="btn hot big" href={start}>Open the demo home</Link></div>
-            <p className="small">Free to try. No account, and nothing to install.</p>
-          </div>
-          <div className="gate">
-            <div className="gate-arch left"><Stage ref={stage} who={who} scene="/house/living-soft.jpg" onLine={setLine} /></div>
-            <div className="gate-arch right"><img src="/house/front.webp" alt="A modern farmhouse at dusk with its lights on" /></div>
-            <svg viewBox="0 0 600 560" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-              <defs><linearGradient id="brand" x1="0" x2="1"><stop stopColor="#ea0a83" /><stop offset=".5" stopColor="#f4434a" /><stop offset="1" stopColor="#fb7d00" /></linearGradient></defs>
-              <path d="M16 580V158a142 142 0 0 1 284 0v422M300 158a142 142 0 0 1 284 0v422" fill="none" stroke="url(#brand)" strokeWidth="32" strokeLinecap="round" />
-            </svg>
-            <button className="hear" onClick={() => (line ? stage.current?.stop() : stage.current?.say("hello"))}><Icon name={line ? "stop" : "play"} />{line ? "Stop" : `Meet ${now.name}`}</button>
-            <p className="gate-line" aria-live="polite">{line}</p>
-          </div>
-        </main>
+        <div className="guide"><Stage ref={stage} who={who} scene={NO_ROOM} onLine={setLine} /></div>
+        {line && <p className="guide-line" aria-live="polite">{line}</p>}
       </div>
+      <main className="slab">
+        <button className="hear" onClick={() => (line ? stage.current?.stop() : stage.current?.say("hello"))}><Icon name={line ? "stop" : "play"} />{line ? "Stop" : `Meet ${now.name}`}</button>
+        <h1>Walk in knowing what it’s worth.</h1>
+        <div className="slab-row">
+          <p>{now.name} is an AI advisor for people buying or selling a home. Tap the house to see what an upgrade adds at resale.</p>
+          <p className="tally" aria-live="polite">{works.length ? <>Spend <b>{money(sum.cost)}</b>, add <b>{money(sum.adds)}</b></> : "Nothing picked yet"}<small>National averages, 2025</small></p>
+          <Link className="btn hot big" href={start}>Walk through with {now.name}</Link>
+        </div>
+      </main>
 
       <section className="viewing wrap" id="viewing">
         <h2>One viewing, from the driveway to the decision</h2>

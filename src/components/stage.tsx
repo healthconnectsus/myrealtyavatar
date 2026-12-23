@@ -35,6 +35,9 @@ function script(src: string) {
   return scripts.get(src)!;
 }
 
+/** Two clear pixels: with this as the scene the advisor stands free, in front of whatever the page shows. */
+export const NO_ROOM = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAC0lEQVR4nGNgQAcAABIAAXfx+gAAAAAASUVORK5CYII=";
+
 export type StageHandle = { say(key: LineKey): Promise<boolean>; stop(): void; mood(state: "listening" | "thinking" | null): void };
 
 /** The living advisor. The portrait shows at once; the moving face replaces it when it has loaded. */
