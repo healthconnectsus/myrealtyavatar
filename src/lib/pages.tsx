@@ -72,10 +72,23 @@ export const pages: Record<string, Page> = {
     lead: "Every figure on this site is a starting point for a conversation. Here is where each one comes from.",
     body: (
       <>
+        <h2>Asking prices, days, homes for sale and price cuts</h2>
+        <p>These come from Realtor.com’s monthly housing data and cover a whole metro area. They describe homes that are for sale, not what homes sold for. “Days for sale” is the median, and price cuts are the homes that lowered their price in the month as a share of homes for sale.</p>
+        <h2>Home values</h2>
+        <p>The change in value comes from the Federal Housing Finance Agency’s house price index, which follows the same homes over time. It comes out every quarter. For some areas there is no current index, so we leave it out.</p>
+        <h2>Interest rates</h2>
+        <p>Rates are the national weekly averages from Freddie Mac’s Primary Mortgage Market Survey.</p>
+        <h2>Rents</h2>
+        <p>The rent trend is the national rent index from the Bureau of Labor Statistics. The starting rent in the rent or buy comparison is an example that you replace with a real one.</p>
+        <p>All of these are retrieved from <a href="https://fred.stlouisfed.org">FRED, Federal Reserve Bank of St. Louis</a>, and refreshed twice a day. This site isn’t endorsed by the bank or by the organizations named here.</p>
+        <h2>Who the market favors</h2>
+        <p>We look at four signs: days on the market, homes for sale, price cuts, and asking price per square foot. Each one counts for buyers, for sellers or for neither. When one side leads by two or more, we say the market leans that way. It’s our own simple rule, not a forecast.</p>
+        <h2>Sales near the sample home</h2>
+        <p>These are made up and marked as sample data.</p>
         <h2>Renovation value</h2>
         <p>Costs and resale values are national averages from the 2025 Cost vs. Value report, published by Zonda and Remodeling magazine. The report compares what a job costs with what it is estimated to add to the sale price. Your region, contractor and finishes can move the result a lot.</p>
         <h2>Mortgage payment</h2>
-        <p>The sample rate is Freddie Mac’s average for a 30-year fixed loan on December 17, 2026: 7.15%. The payment covers principal and interest only. It leaves out property tax, insurance, association fees and mortgage insurance.</p>
+        <p>The rate starts at Freddie Mac’s latest weekly average for a 30-year fixed loan. The payment covers principal and interest only. It leaves out property tax, insurance, association fees and mortgage insurance.</p>
         <h2>What a seller keeps</h2>
         <p>The estimate subtracts an example commission, example closing costs and the mortgage payoff you enter from the sale price. It doesn’t include taxes. Commission is negotiable, so put in what you agree on.</p>
         <h2>The sample home</h2>
