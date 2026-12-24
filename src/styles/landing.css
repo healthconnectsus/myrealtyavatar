@@ -156,3 +156,9 @@ details p { color: var(--soft); padding-bottom: 20px; max-width: 62ch; }
 .report-top .btn { flex: none; margin-left: auto; } .report li { min-height: 54px; }
 @media (min-width: 901px) { .front:has(.at-check, .at-report) .guide { bottom: auto; top: calc(max(86svh, var(--g) + 100px) - var(--g)); mask-image: linear-gradient(90deg, transparent, #000 7% 93%, transparent), linear-gradient(#000 88%, transparent); mask-composite: intersect; } }
 @media (max-width: 1100px) { .report-top { flex-wrap: wrap; } .report-top p { flex: 1; } .report-top .btn { width: 100%; } }
+
+/* The Android app's page */
+.get-row { display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: center; margin: 30px 0 36px; } .get-row > div { flex: 1 1 300px; display: grid; gap: 12px; justify-items: start; }
+.get-row figure { margin: 0; display: grid; gap: 8px; justify-items: center; width: 190px; text-align: center; } .get-row figure svg { width: 132px; height: 132px; display: block; }
+.get-shots { width: 100%; height: auto; border-radius: 18px; } .info ol { padding-left: 1.3em; } .get-print { overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+@media (max-width: 700px) { .get-row figure { display: none; } .get-row .btn { width: 100%; } }
