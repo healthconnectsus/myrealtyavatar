@@ -122,3 +122,9 @@ details p { color: var(--soft); padding-bottom: 20px; max-width: 62ch; }
 .clash img { position: absolute; bottom: 0; height: 88%; max-width: none; } .clash-yes img { left: max(-20px, 50vw - 740px); } .clash-no img { right: max(-20px, 50vw - 740px); }
 .clash-in { position: absolute; inset: 0; margin: auto; width: min(560px, 44vw); display: grid; align-content: center; justify-items: center; gap: 18px; text-align: center; } .clash h2 { font-size: clamp(2.2rem, 4.6vw, 4.2rem); letter-spacing: -0.055em; } .clash p { font-size: 1.12rem; max-width: 40ch; }
 @media (max-width: 860px) { .clash > div:not(.clash-in) { height: 640px; } .clash img { height: 46%; left: 50% !important; right: auto !important; translate: -50% 0; } .clash-in { width: auto; padding: 44px 20px; align-content: start; } }
+
+/* The Android app's page */
+.get-row { display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: center; margin: 30px 0 36px; } .get-row > div { flex: 1 1 300px; display: grid; gap: 12px; justify-items: start; }
+.get-row figure { margin: 0; display: grid; gap: 8px; justify-items: center; width: 190px; text-align: center; } .get-row figure svg { width: 132px; height: 132px; display: block; }
+.get-shots { width: 100%; height: auto; border-radius: 18px; } .info ol { padding-left: 1.3em; } .get-print { overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+@media (max-width: 700px) { .get-row figure { display: none; } .get-row .btn { width: 100%; } }
