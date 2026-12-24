@@ -4,6 +4,7 @@ import { emailOk, confirmPassword, hashPassword, inviteLink } from "./account";
 import { advisors } from "./advisors";
 import { one, query, transaction } from "./db";
 import { areaOf, roleName, stageName, stages, type AdminDesk, type Agency, type Area, type Client, type Decision, type Desk, type Hold, type Inquiry, type Listing, type Log, type Me, type Person, type Role, type Stage, type SuperDesk, type Task, type UserDesk } from "./desk-types";
+import { limitInvites, sendInvitation } from "./mail";
 import { addEvent, Refused, text, uuid } from "./home";
 import { findAccount, hashKey, sessionHash, type Account } from "./session";
 import type { AdvisorId, Event, Property, Work } from "./types";
@@ -127,7 +128,7 @@ async function readSuper(account: Account): Promise<SuperDesk> {
     query<Person>(`select ${PERSON} from account a left join agency g on g.id = a.agency_id where a.sandbox_id is not distinct from $1 order by a.created_at desc limit 1000`, s),
     query<Inquiry>("select id, name, email, topic, message, status, created_at from inquiry where sandbox_id is not distinct from $1 order by created_at desc limit 300", s),
     query<Log>(`${LOG} where l.sandbox_id is not distinct from $1 order by l.id desc limit 60`, s),
-    query<SuperDesk["clients"][number]>("select created_at, stage, moved_at from client where sandbox_id is not distinct from $1", s),
+    query<SuperDesk["clients"][number]>("select created_at, stage, moved_at from client where agency_id is not null and sandbox_id is not distinct from $1", s),
     query<{ hold: Hold }>("select d.sent->>'hold' as hold from client_decision d join client c on c.id = d.client_id where d.sent is not null and c.sandbox_id is not distinct from $1", s),
     offered(account.sandbox_id),
   ]);
@@ -185,14 +186,29 @@ export async function act(account: Account, body: Body): Promise<unknown> {
   const staff = () => allow("agent", "admin");
   const missing = () => new Refused("This was removed in the meantime. Refresh the page.", 404);
 
+  /** Makes a new invitation link and emails it. The person who invites sees the link too, in case the email doesn't arrive. */
+  const sendLink = async (person: string) => {
+    if (account.sandbox_id) return { link: null };
+    const to = await one<{ name: string; email: string; role: Role; agency: string | null }>("select a.name, a.email, a.role, g.name as agency from account a left join agency g on g.id = a.agency_id where a.id = $1", [person]);
+    const link = await inviteLink(person);
+    if (!to?.email) return { link };
+    const mailed = await sendInvitation({
+      to: to.email, name: to.name, from: account, path: link,
+      ...(to.role === "user"
+        ? { asks: `invited you to your home dashboard${to.agency ? ` with ${to.agency}` : ""}`, gets: "It shows your home’s numbers, what similar homes sell for, and the steps to a decision. Choose a password to open it.", button: "Open my dashboard" }
+        : { asks: `invited you to join ${to.agency ?? "MyRealtyAvatar"} as ${roleName[to.role].toLowerCase()}`, gets: "Choose a password and you’re on the team.", button: "Join the team" }),
+    });
+    return { link, mailed };
+  };
   /** Creates somebody who still has to choose a password. In the sample no link is made, because nobody can sign in there. */
   const invite = async (role: Role, agency: string | null, name: string, email: string) => {
     need(name, "Add a name.");
     await room("account", account.agency_id ? 2000 : 50_000, 150);
     if (!emailOk(email)) throw new Refused("Check the email address.");
     if (await one("select 1 as x from account where lower(email) = lower($1) and sandbox_id is not distinct from $2", [email, account.sandbox_id])) throw new Refused("There is already an account with this email.", 409);
+    if (!account.sandbox_id) await limitInvites(account.id, email);
     const made = await one<{ id: string }>("insert into account (sandbox_id, agency_id, role, name, email) values ($1, $2, $3, $4, $5) returning id", [account.sandbox_id, agency, role, name, email]);
-    return { id: made!.id, link: account.sandbox_id ? null : await inviteLink(made!.id) };
+    return { id: made!.id };
   };
 
   if (what === "me.update") {
@@ -315,15 +331,16 @@ export async function act(account: Account, body: Body): Promise<unknown> {
     }
     if (what === "client.invite") {
       if (client.account_id) {
-        const login = await one<{ status: string }>("select status from account where id = $1", [client.account_id]);
+        const login = await one<{ status: string; email: string }>("select status, email from account where id = $1", [client.account_id]);
         if (login?.status !== "invited") throw new Refused(`${client.name} already has a dashboard.`, 409);
-        await log(`made a new invitation link for ${client.name}`);
-        return { link: account.sandbox_id ? null : await inviteLink(client.account_id) };
+        if (!account.sandbox_id) await limitInvites(account.id, login.email);
+        await log(`invited ${client.name} again`);
+        return sendLink(client.account_id);
       }
       const made = await invite("user", account.agency_id, client.name, text(body.email, 120));
       await query("update client set account_id = $2 where id = $1", [client.id, made.id]);
       await log(`invited ${client.name} to their dashboard`);
-      return { link: made.link };
+      return sendLink(made.id);
     }
     if (what === "client.price") {
       const price = whole(body.price, 1, 999_999_999, "price");
@@ -363,17 +380,22 @@ export async function act(account: Account, body: Body): Promise<unknown> {
       const name = text(body.name, 60);
       const made = await invite(role, agency, name, text(body.email, 120));
       await log(`invited ${name} as ${roleName[role].toLowerCase()}`, agency);
-      return { link: made.link };
+      return sendLink(made.id);
     }
     // A password link opens the account it is for, so an admin only makes one for agents, never for another admin.
-    const person = await one<{ id: string; name: string; status: string; agency_id: string | null }>(
-      account.role === "super" ? "select id, name, status, agency_id from account where id = $1 and sandbox_id is not distinct from $2" : "select id, name, status, agency_id from account where id = $1 and agency_id = $2 and role = 'agent'",
+    const person = await one<{ id: string; name: string; email: string; status: string; agency_id: string | null }>(
+      account.role === "super" ? "select id, name, email, status, agency_id from account where id = $1 and sandbox_id is not distinct from $2" : "select id, name, email, status, agency_id from account where id = $1 and agency_id = $2 and role = 'agent'",
       [id(), account.role === "super" ? account.sandbox_id : account.agency_id],
     );
     if (!person) throw missing();
     if (person.id === account.id) throw new Refused("You can’t change your own access.");
     if (what === "person.link") {
       if (person.status === "suspended") throw new Refused("Let this person back in first.");
+      if (person.status === "invited") {
+        if (!account.sandbox_id) await limitInvites(account.id, person.email);
+        await log(`invited ${person.name} again`, person.agency_id);
+        return sendLink(person.id);
+      }
       await log(`made a password link for ${person.name}`, person.agency_id);
       return { link: account.sandbox_id ? null : await inviteLink(person.id) };
     }
@@ -397,7 +419,7 @@ export async function act(account: Account, body: Body): Promise<unknown> {
     try {
       const made = await invite("admin", agency!.id, person, email);
       await log(`opened ${name}`, null);
-      return { link: made.link };
+      return await sendLink(made.id);
     } catch (error) {
       await query("delete from agency where id = $1", [agency!.id]);
       throw error;

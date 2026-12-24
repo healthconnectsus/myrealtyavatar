@@ -9,7 +9,7 @@ import { ago } from "../team-tab";
 import { Columns, ORANGE, perDay, Rows, TEAL } from "./charts";
 import { Glyph } from "./glyph";
 import { holdText } from "./round";
-import { Brief, Card, count, date, due, Empty, Face, Form, greeting, LinkBox, Pick, Pill, Search, Sheet, Status, Tile, type Alert, type Tools } from "./ui";
+import { Brief, Card, count, date, due, Empty, Face, Form, greeting, LinkBox, Pick, Pill, Search, Sheet, Status, Tile, type Alert, type Made, type Tools } from "./ui";
 import { TaskRow } from "./user-pages";
 
 type Props = { desk: AdminDesk; tools: Tools };
@@ -147,7 +147,7 @@ export function AdminClients({ desk, tools, open }: Props & { open: string | nul
 }
 
 function ClientSheet({ client, desk, tools, move, onClose }: Props & { client: Client; move: (id: string, stage: Stage) => void; onClose: () => void }) {
-  const [link, setLink] = useState<string | null | undefined>(undefined);
+  const [sent, setSent] = useState<Made | null>(null);
   const [sure, setSure] = useState(false);
   const tasks = desk.tasks.filter((task) => task.client_id === client.id);
   const feed = desk.feed.filter((item) => item.client_id === client.id);
@@ -177,10 +177,10 @@ function ClientSheet({ client, desk, tools, move, onClose }: Props & { client: C
           {feed.length > 0 && <ul className="lines">{feed.slice(0, 5).map((item) => <li key={item.id}><Face name={item.author} /><span><b>{item.author}</b><small>{feedLine(item)}</small></span><time>{ago(item.created_at)}</time></li>)}</ul>}
           <Form key={feed[0]?.id} button="Send" fields={[{ name: "text", label: "Message to the client and their team", type: "long", wide: true }]} onSend={(values) => tools.act({ do: "client.message", id: client.id, ...values }, "Sent. They see it on their dashboard.")} />
         </>
-      ) : link !== undefined ? <LinkBox link={link} name={client.name} say={tools.say} /> : client.login === "invited" ? (
-        <><p className="sub">Invited, but not signed in yet.</p><button className="dbtn" onClick={async () => { const made = await tools.act({ do: "client.invite", id: client.id }); if (made) setLink(made.link ?? null); }}>Make a new link</button></>
+      ) : sent ? <LinkBox {...sent} say={tools.say} /> : client.login === "invited" ? (
+        <><p className="sub">Invited, but not signed in yet.</p><button className="dbtn" onClick={async () => { const made = await tools.act({ do: "client.invite", id: client.id }); if (made) setSent({ name: client.name, link: null, ...made }); }}>Send again</button></>
       ) : client.login ? <p className="sub">{client.name} has signed up, but hasn’t opened the home file yet.</p> : (
-        <Form button="Invite" fields={[{ name: "email", label: "Client’s email", type: "email", wide: true, hint: "They get their own dashboard, with your advisor." }]} onSend={async (values) => { const made = await tools.act({ do: "client.invite", id: client.id, ...values }); if (made) setLink(made.link ?? null); }} />
+        <Form button="Invite" fields={[{ name: "email", label: "Client’s email", type: "email", wide: true, hint: "They get an email with a link to their own dashboard, with your advisor." }]} onSend={async (values) => { const made = await tools.act({ do: "client.invite", id: client.id, ...values }); if (made) setSent({ name: client.name, link: null, ...made }); }} />
       )}
       <h3>Private note for your agency</h3>
       <textarea className="area" aria-label="Private note" defaultValue={client.note} rows={3} maxLength={1000} onBlur={(event) => event.target.value !== client.note && tools.act({ do: "client.note", id: client.id, note: event.target.value }, "Note saved")} />
@@ -200,7 +200,7 @@ export function AdminActivity({ desk }: { desk: AdminDesk }) {
 
 export function AdminTeam({ desk, tools }: Props) {
   const [adding, setAdding] = useState(false);
-  const [made, setMade] = useState<{ name: string; link: string | null } | null>(null);
+  const [made, setMade] = useState<Made | null>(null);
   const boss = desk.me.role === "admin";
   const close = () => { setAdding(false); setMade(null); };
   return (
@@ -215,7 +215,7 @@ export function AdminTeam({ desk, tools }: Props) {
               <ul className="fact-list"><li><span>Active clients</span><b>{clients.filter((client) => client.stage !== "closed").length}</b></li><li><span>Closed</span><b>{clients.filter((client) => client.stage === "closed").length}</b></li><li><span>Last seen</span><b>{person.seen_at ? ago(person.seen_at) : "Not yet"}</b></li></ul>
               {boss && person.role === "agent" && (
                 <div className="person-do">
-                  {person.status !== "suspended" && <button className="quiet" onClick={async () => { const link = await tools.act({ do: "person.link", id: person.id }); if (link) setMade({ name: person.name, link: link.link ?? null }); }}>{person.status === "invited" ? "New invitation link" : "Password link"}</button>}
+                  {person.status !== "suspended" && <button className="quiet" onClick={async () => { const sent = await tools.act({ do: "person.link", id: person.id }); if (sent) setMade({ name: person.name, link: null, ...sent }); }}>{person.status === "invited" ? "Send again" : "Password link"}</button>}
                   <button className="quiet" onClick={() => tools.act({ do: "person.access", id: person.id, on: person.status === "suspended" }, person.status === "suspended" ? `${person.name} can sign in again` : `${person.name} can’t sign in any more`)}>{person.status === "suspended" ? "Let back in" : "Suspend"}</button>
                 </div>
               )}
@@ -225,7 +225,7 @@ export function AdminTeam({ desk, tools }: Props) {
       </div>
       {(adding || made) && (
         <Sheet title={made ? made.name : "Invite an agent"} onClose={close}>
-          {made ? <LinkBox link={made.link} name={made.name} say={tools.say} /> : <Form button="Invite" fields={[{ name: "name", label: "Name", wide: true }, { name: "email", label: "Email", type: "email", wide: true }]} onSend={async (values) => { const link = await tools.act({ do: "person.invite", ...values }); if (link) setMade({ name: values.name, link: link.link ?? null }); }} />}
+          {made ? <LinkBox {...made} say={tools.say} /> : <Form button="Invite" fields={[{ name: "name", label: "Name", wide: true }, { name: "email", label: "Email", type: "email", wide: true }]} onSend={async (values) => { const sent = await tools.act({ do: "person.invite", ...values }); if (sent) setMade({ name: values.name, link: null, ...sent }); }} />}
         </Sheet>
       )}
     </>

@@ -9,7 +9,8 @@
     "start": "next start",
     "migrate": "node scripts/migrate.mjs",
     "typecheck": "tsc --noEmit",
-    "test:security": "node --test scripts/security.test.mjs"
+    "test:security": "node --test scripts/security.test.mjs",
+    "test:invites": "node --test scripts/invites.test.mjs"
   },
   "dependencies": {
     "@vercel/functions": "^4.0.7",

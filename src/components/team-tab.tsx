@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { HomeState, Member } from "@/lib/types";
 import { Clip } from "./clip";
@@ -33,6 +34,9 @@ export async function copy(text: string, tools: Tools, done: string) {
 
 export function TeamTab({ home, tools }: { home: HomeState; tools: Tools }) {
   const [message, setMessage] = useState("");
+  const [email, setEmail] = useState("");
+  const [sending, setSending] = useState(false);
+  const inviteTo = (to: string) => tools.act(() => call("/api/invites", "POST", { email: to }), `Invitation sent to ${to}`);
   const [qr, setQr] = useState("");
   const [link, setLink] = useState("");
   const [alerts, setAlerts] = useState<string>("unsupported");
@@ -59,6 +63,30 @@ export function TeamTab({ home, tools }: { home: HomeState; tools: Tools }) {
           </div>
         </div>
       </div>
+      {home.me.is_owner && (home.me.account ? (
+        <form
+          className="naming"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setSending(true);
+            if (await inviteTo(email.trim())) setEmail("");
+            setSending(false);
+          }}
+        >
+          <input type="email" aria-label="Teammate’s email" aria-describedby="invite-hint" placeholder="Teammate’s email" value={email} maxLength={120} required onChange={(event) => setEmail(event.target.value)} />
+          <button className="btn hot" disabled={sending}><Icon name="send" />{sending ? "Sending…" : "Send invitation"}</button>
+        </form>
+      ) : null)}
+      {home.me.is_owner && <p className="hint" id="invite-hint">{home.me.account ? "They get an email with your name and email address, and a link to register and join this team." : <><Link href="/signin">Sign in</Link> to invite people by email.</>}</p>}
+      {home.invited.length > 0 && (
+        <ul className="people invited">
+          {home.invited.map((person) => (
+            <li key={person.id}><Face member={{ name: person.email, sample: false, online: false }} /><span><b>{person.email}</b><span>Invited, not here yet{" "}
+              {home.me.account && <button className="link" onClick={() => inviteTo(person.email)}>Send again</button>}{" "}
+              <button className="link" onClick={() => tools.act(() => call(`/api/invites/${person.id}`, "DELETE"), "Invitation taken back")}>Take back</button></span></span></li>
+          ))}
+        </ul>
+      )}
       <ul className="people">
         {home.members.map((member) => (
           <li key={member.id}><Face member={member} /><span><b>{member.name}{member.me && member.name !== "You" ? " (you)" : ""}</b>{member.sample ? `${member.role}, sample teammate` : member.online ? "Here now" : member.role || "Away"}

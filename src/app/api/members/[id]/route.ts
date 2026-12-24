@@ -15,6 +15,7 @@ export const DELETE = (_: Request, { params }: { params: Promise<{ id: string }>
       [id, me.home_id, REMOVED],
     );
     if (!gone) throw new Refused("This person isn’t on the team.", 404);
+    await query("update client set member_id = null where member_id = $1", [gone.id]); // somebody with an account gets an empty home of their own again
     await query("delete from watch where member_id = $1", [gone.id]); // nothing they asked for is announced any more
     await newInvite(me.home_id);
   });

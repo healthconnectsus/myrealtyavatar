@@ -19,6 +19,8 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     env:
       DATABASE_URL: postgres://postgres:local@localhost:5432/postgres
+      RESEND_API_KEY: pretend
+      RESEND_BASE_URL: http://localhost:4010
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -31,4 +33,5 @@ jobs:
       - run: |
           npm start &
           curl --retry 20 --retry-connrefused --retry-delay 1 -so /dev/null http://localhost:3000/home
+          npm run test:invites
           npm run test:security

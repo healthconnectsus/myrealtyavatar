@@ -19,8 +19,10 @@ Demo site for myrealtyavatar.com: a real estate advisor avatar that helps buyers
 
 - **The line** (`src/lib/decision.ts`) is the price where a client's answer turns from no to yes. It is plain arithmetic, shown in full: what they can pay a month (or need to take home), and what comparable homes ask. The client sends it to the agency, the agency sends back a new price, and the client answers. The agency sees the line, never the limit or the wish list behind it.
 - `/signin` also opens a **sample** of each dashboard. A visitor gets their own copy with invented people (`src/lib/sandbox.ts`), deleted when they leave or after 14 days. Real and sample rows share the tables and are kept apart by `sandbox_id`.
-- Accounts are made by invitation only: the super admin opens agencies, an agency invites its agents and clients. No email is sent; the person who invites gets a one-time link to pass on.
+- Accounts are made by invitation only: the super admin opens agencies, an agency invites its agents and clients. They get an email with a one-time link, and the person who invites sees the link too.
 - Make the first super admin with `node --env-file=.env.local scripts/invite-super.mjs https://www.myrealtyavatar.com` and open the link it prints.
+- The owner of a home who is signed in can also invite teammates by email from the **Team** tab (`src/lib/team-invite.ts`). The link opens `/register`, where the person makes an account, or signs in, and is on the team. An account has one home: an empty one gives way, one that was used does not.
+- Emails go through Resend (`src/lib/mail.ts`). It needs `RESEND_API_KEY` and a verified sending domain. Without them the dashboards show the link to pass on by hand.
 - Reads and changes, with their permission checks, are in `src/lib/desk.ts`.
 
 ## Run it
@@ -50,6 +52,6 @@ Next.js on Vercel, Postgres on Neon. `npm run build` applies new files in `migra
 - **Pages** load nothing from other sites. The list is in `src/lib/policy.ts`; a new outside service must be added there. Pages with visitors' own content use a stricter version (`src/proxy.ts`): add new ones, such as dashboards, to its `matcher` and call `await connection()` in the page.
 - **API routes** that change something call `ownPage()` first, then `requireMe()`, and read input with `readBody()` or `readForm()` and `text()`.
 - **Database** tables have row level security on, so only the site's own role can read them. `scripts/migrate.mjs` turns it on for new tables at every build.
-- **Tests**: `npm run test:security` attacks a local copy (`BASE_URL`, default http://localhost:3000). Don't run it against the live site.
+- **Tests**: `npm run test:security` attacks a local copy (`BASE_URL`, default http://localhost:3000). Don't run it against the live site. `npm run test:invites` plays an invitation from the email to the team against a pretend Resend; see the top of `scripts/invites.test.mjs`.
 - **Firewall** rules are in Vercel, under the project's Firewall tab.
 - Report a problem through the contact page. Don't open a public issue for it.
