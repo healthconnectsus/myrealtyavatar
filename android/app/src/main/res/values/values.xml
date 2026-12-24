@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">MyRealtyAvatar</string>
+    <string name="widget_name">Mortgage rate</string>
+    <string name="short_tour">Start a tour</string>
+    <string name="short_note">Voice note</string>
+    <string name="short_sun">Sun finder</string>
+    <color name="night">#0B1A2A</color>
+    <color name="lamp">#FFC874</color>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+    </style>
+</resources>

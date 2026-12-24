@@ -1,0 +1,11 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="tour" android:enabled="true" android:icon="@drawable/short_tour" android:shortcutShortLabel="@string/short_tour">
+        <intent android:action="com.myrealtyavatar.app.TOUR" android:targetClass="com.myrealtyavatar.app.MainActivity" android:targetPackage="com.myrealtyavatar.app" />
+    </shortcut>
+    <shortcut android:shortcutId="note" android:enabled="true" android:icon="@drawable/short_note" android:shortcutShortLabel="@string/short_note">
+        <intent android:action="com.myrealtyavatar.app.NOTE" android:targetClass="com.myrealtyavatar.app.MainActivity" android:targetPackage="com.myrealtyavatar.app" />
+    </shortcut>
+    <shortcut android:shortcutId="sun" android:enabled="true" android:icon="@drawable/short_sun" android:shortcutShortLabel="@string/short_sun">
+        <intent android:action="com.myrealtyavatar.app.SUN" android:targetClass="com.myrealtyavatar.app.MainActivity" android:targetPackage="com.myrealtyavatar.app" />
+    </shortcut>
+</shortcuts>
