@@ -208,6 +208,7 @@ export const pages: Record<string, Page> = {
           <tbody>
             <tr><td>mra_key</td><td>A cookie that opens your demo home, set when you open one or join a team</td><td>14 days</td></tr>
             <tr><td>mra_session</td><td>A cookie that keeps you signed in to a dashboard, set when you sign in or open a sample dashboard</td><td>14 days, or 12 hours for the people who run the site</td></tr>
+            <tr><td>grasp</td><td>Browser storage that remembers your grade on the key figures, so the walk and the demo home can show it. It is never sent to us.</td><td>Until you start fresh or clear it</td></tr>
             <tr><td>visit</td><td>Browser storage that remembers what you told the advisor on the front page, so you can pick up where you left off. We get these answers only when you walk into the demo home with them.</td><td>Until you start fresh or clear it</td></tr>
             <tr><td>myavatar-1</td><td>Browser storage that keeps the advisors’ picture files, so they load faster next time</td><td>Until you clear it</td></tr>
             <tr><td>advisor</td><td>Browser storage that remembers which advisor you picked. It isn’t sent to us.</td><td>Until you clear it</td></tr>

@@ -1,21 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { lineText } from "@/lib/advisors";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { lineText, type LineKey } from "@/lib/advisors";
 import { exampleRent } from "@/lib/decide";
 import { aboutVisit, complete, facts, lineFor, modeOf, placeName, readVisit, replyTo, sideNames, sides, startingNumbers, worries, worryOf, type Side, type Step, type Visit } from "@/lib/greet";
+import { gradeOf, keepMarks, readGrade, readMarks, topicsFor, type Grade, type Marks, type TopicId } from "@/lib/grasp";
 import { areas, type Market } from "@/lib/market";
 import { money, short } from "@/lib/money";
 import type { AdvisorId } from "@/lib/types";
+import { Check, Report } from "./check";
 import { Icon } from "./icon";
 import { Loading } from "./market-parts";
 import { Talk } from "./talk";
 import type { MarketView } from "./use-market";
 
-export type Going = "walk" | "ask";
+export type Going = "walk" | { ask: string };
+export type GreeterHandle = { choose: (side: Side) => void; walk: () => void };
 
 /** The first conversation: how can I help, where, how much, what matters. Each answer is one tap, and nothing is sent anywhere. */
-export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, onAnswer, onThinking, muted, tally, busy, problem }: {
+export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, onAnswer, onThinking, muted, tally, busy, problem, sayLine, onGrade, ref }: {
+  sayLine: (key: LineKey) => void;
+  onGrade: (grade: Grade | null) => void;
+  ref?: Ref<GreeterHandle>;
   who: AdvisorId;
   name: string;
   view: MarketView;
@@ -37,9 +43,28 @@ export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, onAns
   const title = useRef<HTMLHeadingElement>(null);
   const market: Market | null = view.market?.area.id === view.area ? view.market : null;
 
+  const [marks, setMarks] = useState<Marks>({});
+  const [raise, setRaise] = useState<TopicId | undefined>();
+  const topics = market && visit.price ? topicsFor(visit, market) : [];
+  const ids = topics.map((topic) => topic.id);
+
   useEffect(() => {
     const before = readVisit();
     if (!before) return;
+    // Back from the walk or the demo home to finish the grade: straight to it, with nothing to answer again.
+    if (new URLSearchParams(location.search).has("grade") && before.price) {
+      history.replaceState(null, "", "/");
+      const known = readMarks(before);
+      view.setArea(before.area!);
+      setVisit(before);
+      setMarks(known);
+      const grade = Object.keys(known).length ? (readGrade(modeOf(before.side))?.grade ?? null) : null;
+      onGrade(grade);
+      const next: Step = grade?.done ? "report" : "check";
+      setStep(next);
+      onVisit(before, next);
+      return;
+    }
     setKept(before);
     setStep("back");
   }, []);
@@ -49,8 +74,14 @@ export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, onAns
     setVisit(now);
     setStep(next);
     onVisit(now, next);
-    say(next, now.side);
+    if (next !== "check") say(next, now.side);
+    setRaise(undefined);
     if (next === "answer" && complete(now)) localStorage.setItem("visit", JSON.stringify(now));
+    if (next === "answer") {
+      const known = readMarks(now);
+      setMarks(known);
+      onGrade(Object.keys(known).length ? (readGrade(modeOf(now.side))?.grade ?? null) : null);
+    }
     // The next question replaces this one, so keyboards and screen readers move with it.
     requestAnimationFrame(() => title.current?.focus({ preventScroll: true }));
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -80,7 +111,23 @@ export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, onAns
     const moved = id !== visit.area;
     go(visit.side === "think" ? "answer" : "price", { area: id, ...(moved && { price: undefined, owe: undefined, sqft: undefined, rent: undefined }) });
   };
+  const quiz = (id?: TopicId) => {
+    const done = ids.every((item) => marks[item]);
+    go(done && !id ? "report" : "check");
+    setRaise(id);
+    if (!id && !done) sayLine("k_start");
+  };
+  const mark = (id: TopicId, score: number, hard: boolean) => {
+    const now = { ...marks, [id]: { score: Math.max(score, marks[id]?.score ?? 0), hard: hard || !!marks[id]?.hard } };
+    setMarks(now);
+    keepMarks(visit, ids, now);
+    onGrade(gradeOf(now, ids));
+  };
+  useImperativeHandle(ref, () => ({ choose, walk: () => onGo(visit, "walk") }));
   const restart = () => {
+    setMarks({});
+    onGrade(null);
+    localStorage.removeItem("grasp");
     localStorage.removeItem("visit");
     setKept(null);
     setVisit({});
@@ -93,13 +140,13 @@ export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, onAns
   const [area, setArea] = useState(view.area);
   const reply = step === "answer" && market ? replyTo(visit, market) : null;
   const worry = worryOf(visit);
-  const heading = step === "hello" ? "How may I help you?" : step === "talk" ? "Ask me anything" : reply ? reply.title : lineText(who, lineFor(step, visit.side));
+  const heading = step === "hello" ? "How may I help you?" : step === "talk" ? "Ask me anything" : reply ? reply.title : step === "report" ? (gradeOf(marks, ids)?.title ?? "") : lineText(who, lineFor(step, visit.side));
 
   const trail: [Step, string][] = [];
   if (step !== "hello" && step !== "back") {
     if (visit.side) trail.push(["hello", sideNames[visit.side]]);
     if (visit.area && step !== "where") trail.push(["where", visit.area === "US" ? "Anywhere" : placeName(visit.area)]);
-    if (visit.price && (step === "worry" || step === "answer")) trail.push(["price", short(visit.price)]);
+    if (visit.price && step !== "price" && step !== "where") trail.push(["price", short(visit.price)]);
     if (worry && step === "answer") trail.push(["worry", worry[1]]);
   }
 
@@ -107,7 +154,7 @@ export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, onAns
     <div className={`greet at-${step}`}>
       {step === "hello" && <p className="greet-who">Hi, I’m {name}, your AI real estate advisor.</p>}
       {trail.length > 0 && <div className="trail" role="group" aria-label="Your answers. Tap one to change it.">{trail.map(([to, text]) => <button key={to} onClick={() => go(to)}>{text}<Icon name="pencil" /></button>)}</div>}
-      <h1 ref={title} tabIndex={-1}>{heading}</h1>
+      {step !== "check" && <h1 ref={title} tabIndex={-1}>{heading}</h1>}
 
       {step === "hello" && (
         <>
@@ -142,6 +189,10 @@ export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, onAns
 
       {step === "worry" && <div className="picks">{worries[mode].map(([id, text]) => <button key={id} onClick={() => go("answer", { worry: id })}>{text}</button>)}</div>}
 
+      {step === "check" && (topics.length ? <Check key={raise ?? "all"} topics={topics} marks={marks} start={raise} say={sayLine} onMark={mark} onDone={() => go("report")} /> : <Loading failed={view.failed} />)}
+      {step === "report" && (topics.length ? <Report topics={topics} marks={marks} name={name} busy={busy} onWalk={() => onGo(visit, "walk")} onRaise={quiz} onAsk={(text) => onGo(visit, { ask: text })} /> : <Loading failed={view.failed} />)}
+      {step === "report" && problem && <p className="error" role="alert">{problem}</p>}
+
       {step === "answer" && (reply && market ? (
         <div className="reply">
           <div className="reply-text">
@@ -153,12 +204,21 @@ export function Greeter({ who, name, view, say, onVisit, onGo, onQuestion, onAns
             <p className="greet-small">An estimate from public figures and your rough numbers. It isn’t advice from an agent, a lender or an appraiser. <a className="link" href="#market">See the sources</a></p>
           </div>
           <div className="reply-next">
-            <button className="btn hot big" disabled={busy} onClick={() => onGo(visit, "walk")}>{busy ? "Opening the door…" : `Walk in with ${name}`}</button>
-            <p>{visit.side === "think" ? "Practice on a sample home: five rooms, two advisors who disagree, and you’re the judge." : "Five rooms, two advisors who disagree, and you’re the judge. Your numbers come with you."}</p>
+            {visit.side === "think" ? (
+              <>
+                <button className="btn hot big" disabled={busy} onClick={() => onGo(visit, "walk")}>{busy ? "Opening the door…" : `Walk in with ${name}`}</button>
+                <p>Practice on a sample home: five rooms, two advisors who disagree, and you’re the judge.</p>
+              </>
+            ) : (
+              <>
+                <button className="btn hot big" disabled={busy} onClick={() => quiz()}>{ids.length && ids.every((id) => marks[id]) ? "Next: see my grade" : "Next: how well do you know this deal?"}</button>
+                <p>Guess {ids.length} key figures, see the real ones, and get your grade. It takes about two minutes.</p>
+              </>
+            )}
             {visit.side === "think" ? (
               <div className="picks small"><button onClick={() => go("price", { side: "buy" })}>Help me buy</button><button onClick={() => go("price", { side: "sell" })}>Help me sell</button></div>
             ) : (
-              <button className="link" disabled={busy} onClick={() => onGo(visit, "ask")}>Work on this number first</button>
+              <button className="link" disabled={busy} onClick={() => onGo(visit, "walk")}>{busy ? "Opening the door…" : "Skip ahead and walk in"}</button>
             )}
             {problem && <p className="error" role="alert">{problem}</p>}
             {askBox("Or ask me about this")}

@@ -6,7 +6,7 @@ import type { Mode } from "./types";
 
 export type Side = "buy" | "sell" | "both" | "think";
 export type Worry = "afford" | "time" | "rent" | "offer" | "keep" | "fix" | "list";
-export type Step = "hello" | "back" | "where" | "price" | "worry" | "answer" | "talk";
+export type Step = "hello" | "back" | "where" | "price" | "worry" | "answer" | "talk" | "check" | "report";
 /** What a visitor told us. It stays in their own browser until they walk in. */
 export type Visit = { side?: Side; area?: string; price?: number; owe?: number; sqft?: number; rent?: number; worry?: Worry };
 
@@ -36,6 +36,8 @@ export function lineFor(step: Step, side?: Side): LineKey {
   if (step === "back") return "g_back";
   if (step === "where") return side === "sell" ? "g_sell" : side === "both" ? "g_both" : side === "think" ? "g_think" : "g_buy";
   if (step === "price") return seller ? "g_price_sell" : "g_price_buy";
+  if (step === "check") return "k_start";
+  if (step === "report") return "k_report";
   return step === "worry" ? "g_worry" : step === "answer" ? "g_answer" : "welcome";
 }
 

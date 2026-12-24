@@ -10,6 +10,9 @@ import { AnswerCard } from "./answer-card";
 import { DeckTab } from "./deck-tab";
 import { MarketTab } from "./market-tab";
 import { useMarket } from "./use-market";
+import type { Decision } from "@/lib/decide";
+import { carry, questionFor, readGrade, topicNames } from "@/lib/grasp";
+import { GradeRing } from "./check";
 import { Icon, type IconName } from "./icon";
 import { NotesTab } from "./notes-tab";
 import { PhotosTab } from "./photos-tab";
@@ -208,7 +211,7 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
                 {chat.length === 0 && (
                   <>
                     <p className="lead">{property.mode === "buyer" ? "Ask about sales, trends, rates or rents. Every answer comes with its numbers." : "Ask about sales, trends, rates or repairs. Every answer comes with its numbers."}</p>
-                    <Link className="walk-in" href={`/decide?with=${who}`}><img src="/house/front.webp" alt="" /><span><b>Walk through and decide</b>Five rooms, two sides, your answer. It takes about four minutes.</span><Icon name="send" /></Link>
+                    <NextStep home={home} who={who} onAsk={ask} onTab={open} />
                     <Latest events={events} onTeam={() => open("team")} />
                   </>
                 )}
@@ -253,6 +256,41 @@ function Rooms({ home, refresh, toast, notice, clear }: { home: HomeState; refre
       {notice && <button className="toast" role="status" onClick={() => { if (notice.tab) open(notice.tab); clear(); }}>{notice.text}</button>}
       {editing && <HomeDialog property={property} owner={me.is_owner} tools={tools} onClose={() => setEditing(false)} />}
     </div>
+  );
+}
+
+/** Where the person is on the way, and the one thing to do next. */
+function NextStep({ home, who, onAsk, onTab }: { home: HomeState; who: AdvisorId; onAsk: (text: string) => void; onTab: (tab: Tab) => void }) {
+  const { mode, price, is_sample } = home.property;
+  const [known, setKnown] = useState<ReturnType<typeof readGrade>>(null);
+  const [walked, setWalked] = useState<boolean | null>(null);
+  useEffect(() => {
+    setKnown(readGrade(mode, is_sample ? undefined : price));
+    call("/api/decision", "GET").then((decision: Decision) => setWalked(decision.done && decision.answers.mode === mode), () => setWalked(false));
+  }, [mode, price, is_sample]);
+  if (walked === null) return <div className="path-next" aria-busy="true" />;
+  const partner = home.members.some((member) => !member.me && !member.sample);
+  const weak = known?.weak;
+  const steps = [["Your numbers", !is_sample], ["Your grade", !!known?.grade.done], ["The walk", walked], ["Compare with your partner", partner]] as const;
+  const next = steps.findIndex(([, done]) => !done);
+  // The sample home has no numbers of the visitor's own, so there is nothing to grade yet.
+  const start = next === 0 || next === 1;
+  return (
+    <section className="path-next">
+      <ol aria-label="Your path">{steps.map(([name, done], i) => <li key={name} className={done ? "done" : ""} aria-current={i === next ? "step" : undefined}>{done && <Icon name="check" />}{name}</li>)}</ol>
+      <div className="path-now">
+        {known && <GradeRing grade={known.grade} small />}
+        <p>
+          <b>{is_sample ? "This is the sample home. Shall we make it yours?" : next === 1 ? "Next: how well do you know this deal?" : next === 2 ? "Next: walk through the house and decide" : next === 3 ? "Next: see if your partner agrees" : "You’ve been all the way through"}</b>
+          <span>{is_sample ? `Tell ${advisor(who).name} where and how much, and every number here becomes your own.` : next === 1 ? "Guess the key figures, see the real ones, and get your grade." : next === 2 ? "Five rooms, two sides, your answer. It takes about four minutes." : next === 3 ? "They take the same walk without seeing your answers." : "Your answers are saved. Change a number any time, and look again."}</span>
+        </p>
+        {start ? <Link className="btn hot" href={is_sample ? "/" : "/?grade=1"} onClick={() => !is_sample && carry(home.property)}>{is_sample ? "Use my numbers" : "Get my grade"}</Link> : next === 2 ? <Link className="btn hot" href={`/decide?with=${who}`}>Walk in</Link> : next === 3 ? <button className="btn hot" onClick={() => onTab("team")}>Invite them</button> : <Link className="btn" href={`/decide?with=${who}`}>See my answer</Link>}
+      </div>
+      <p className="path-also">
+        {weak && <button className="link" onClick={() => onAsk(questionFor(weak, mode))}>Work on your weak spot: {topicNames[weak].toLowerCase()}</button>}
+        {next !== 2 && !walked && <Link className="link" href={`/decide?with=${who}`}>Walk through {is_sample ? "the sample home" : "the house"} first</Link>}
+      </p>
+    </section>
   );
 }
 

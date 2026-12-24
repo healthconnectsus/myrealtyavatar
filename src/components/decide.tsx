@@ -7,6 +7,8 @@ import { feelings, finished, jobsFor, ownership, rooms, roundIds, roundNames, ro
 import { last } from "@/lib/market";
 import { money, payment, SAMPLE_RATE, short, takeHome } from "@/lib/money";
 import type { AdvisorId, HomeState } from "@/lib/types";
+import { carry, readGrade, topicNames } from "@/lib/grasp";
+import { GradeRing } from "./check";
 import { Icon } from "./icon";
 import { NO_ROOM, Stage, type StageHandle } from "./stage";
 import { call, useHome } from "./use-home";
@@ -311,6 +313,7 @@ function Answer({ home, answers, decision, rate, list, load, refresh, say, again
       ]
     : [];
   const total = rooms.length + ids.length;
+  const [known] = useState(() => readGrade(mode, property.is_sample ? undefined : property.price));
   const act = async (change: () => Promise<unknown>, done: string) => {
     try {
       await change();
@@ -343,6 +346,18 @@ function Answer({ home, answers, decision, rate, list, load, refresh, say, again
         </div>
       </section>
 
+      {(known || !property.is_sample) && (
+        <section className="dk-card dk-known">
+          <h2>How well you know this deal</h2>
+          {known ? (
+            <><div className="dk-grade"><GradeRing grade={known.grade} /><p><b>{known.grade.title}</b> {known.weak ? `Your weakest point is “${topicNames[known.weak].toLowerCase()}”. Settle that before you act on your answer.` : "You can trust your own judgment on the numbers."}</p></div>
+            {(known.weak || !known.grade.done) && <Link className="btn" href="/?grade=1" onClick={() => carry(property)}>{known.grade.done ? "Raise my grade" : "Finish my grade"}</Link>}</>
+          ) : (
+            <><p>You’ve made up your mind about the house. Now check how well you know the numbers behind it.</p><Link className="btn" href="/?grade=1" onClick={() => carry(property)}>Get my grade</Link></>
+          )}
+        </section>
+      )}
+
       <section className="dk-card dk-mine">
         <h2>What you said</h2>
         <ul className="dk-rooms">{rooms.map((room, at) => <li key={room.id} className={answers.rooms[room.id]}><img src={picture(at).url} alt="" /><b>{room.name}</b><span>{feelings[mode][answers.rooms[room.id]!]}</span></li>)}</ul>
@@ -371,7 +386,7 @@ function Answer({ home, answers, decision, rate, list, load, refresh, say, again
         <Line kind="rate" name="Tell me when the 30-year rate is" now={rate} watch={decision.watches.find((item) => item.kind === "rate")} min={3} max={Math.floor((rate - 0.05) * 20) / 20} start={Math.floor((rate - 0.5) * 20) / 20} step={0.05} show={(value) => `${value.toFixed(2)}%`} set={(below) => act(() => call("/api/decision", "PUT", { watch: { kind: "rate", below } }), below === null ? "Line removed" : "Line set. We’ll check it every day")} />
         {mode === "buyer" && <Line kind="price" name="Tell me when the price is" now={property.price} watch={decision.watches.find((item) => item.kind === "price")} min={Math.round((property.price * 0.7) / 1000) * 1000} max={Math.max(1000, Math.floor((property.price - 1000) / 1000) * 1000)} start={Math.round((property.price * 0.97) / 1000) * 1000} step={1000} show={money} set={(below) => act(() => call("/api/decision", "PUT", { watch: { kind: "price", below } }), below === null ? "Line removed" : "Line set. We’ll tell you when the price in the home’s details reaches it")} />}
       </section>
-      <p className="dk-end"><Link className="btn hot big" href="/home">Back to the demo home</Link></p>
+      <p className="dk-end"><Link className="btn hot big" href="/home">Next: put your answer to work</Link></p>
     </div>
   );
 }

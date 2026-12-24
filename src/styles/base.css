@@ -93,3 +93,5 @@ i.cost { background: #8d87d6; } i.adds { background: var(--lamp); }
 .area-pick select { min-height: 46px; padding: 10px 14px; border: 1px solid #c9c5de; border-radius: 12px; background: #fff; }
 @media (max-width: 860px) { .lean li { gap: 12px; } }
 .hint a { color: var(--pink); font-weight: 600; text-underline-offset: 3px; }
+.grade { position: relative; display: grid; place-items: center; flex: none; width: 116px; height: 116px; color: var(--dusk); } .grade svg { position: absolute; inset: 0; rotate: -90deg; } .grade circle { fill: none; stroke: #dedaf0; stroke-width: 9; } .grade circle + circle { stroke: currentColor; } .grade b { font-size: 3.4rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--ink); }
+.grade[data-letter="A"] { color: var(--good); } .grade[data-letter="C"] { color: #c26a00; } .grade[data-letter="D"] { color: var(--pink); } .grade.small { width: 52px; height: 52px; } .grade.small b { font-size: 1.5rem; }
