@@ -11,6 +11,7 @@ import android.net.Uri
 import androidx.core.content.res.ResourcesCompat
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.MatrixTransformation
@@ -75,7 +76,9 @@ suspend fun film(context: Context, moment: Moment, place: String, progress: (Flo
     }
     try {
         suspendCancellableCoroutine<Unit> { wait ->
-            val made = Transformer.Builder(context).addListener(object : Transformer.Listener {
+            val made = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264) // plays wherever it is sent
+                .setMaxDelayBetweenMuxerSamplesMs(120_000) // an old phone is slow, not stuck
+                .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, result: ExportResult) { if (wait.isActive) wait.resume(Unit) }
                 override fun onError(composition: Composition, result: ExportResult, problem: ExportException) { if (wait.isActive) wait.resumeWithException(problem) }
             }).build()

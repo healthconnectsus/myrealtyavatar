@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.graphics.Color
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
@@ -114,7 +115,7 @@ fun StageView(stage: Stage, who: String, name: String, modifier: Modifier = Modi
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val web = remember {
-        val loader = WebViewAssetLoader.Builder().setDomain(APP_HOST).addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(context)).build()
+        val loader = WebViewAssetLoader.Builder().setDomain(APP_HOST).addPathHandler("/voices/") { name -> context.desk.voices.open(name)?.let { WebResourceResponse("audio/mpeg", null, it) } }.addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(context)).build()
         WebView(context).apply {
             setBackgroundColor(Color.TRANSPARENT)
             settings.javaScriptEnabled = true

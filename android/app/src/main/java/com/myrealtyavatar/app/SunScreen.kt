@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -138,16 +139,19 @@ fun SunScreen(desk: Desk, back: () -> Unit) {
                 sensed = View(axis(0, 1f), axis(1, 1f), axis(2, -1f))
             }
         }
-        if (sensor != null) sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
+        if (sensor != null) sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
         onDispose { sensors.unregisterListener(listener) }
     }
-    val view = sensed ?: View.of(turned.x.toDouble(), turned.y.toDouble())
+    // Only the drawing follows every movement; the words below change with the heading, in steps of two degrees.
+    fun view() = sensed ?: View.of(turned.x.toDouble(), turned.y.toDouble())
+    val facing by remember { derivedStateOf { ((sensed ?: View.of(turned.x.toDouble(), turned.y.toDouble())).heading / 2).roundToInt() * 2.0 } }
+    val compass by remember { derivedStateOf { sensed != null } }
 
     val date = remember(zone) { LocalDate.now(zone) }
     val (longest, shortest) = remember(date, lat) { Sun.solstices(date.year, lat) }
     val today = remember(date, lat, lon, zone) { Sun.day(date, lat, lon, zone, 5) }
-    val june = remember(date, lat, lon, zone) { Sun.day(longest, lat, lon, zone, 5) }
-    val december = remember(date, lat, lon, zone) { Sun.day(shortest, lat, lon, zone, 5) }
+    val june = remember(date, lat, lon, zone) { Sun.day(longest, lat, lon, zone, 10) }
+    val december = remember(date, lat, lon, zone) { Sun.day(shortest, lat, lon, zone, 10) }
     var minute by remember(zone) { mutableFloatStateOf(LocalTime.now(zone).let { it.hour * 60 + it.minute }.toFloat()) }
     val lens = remember { lens(context) }
     val writer = rememberTextMeasurer()
@@ -160,6 +164,7 @@ fun SunScreen(desk: Desk, back: () -> Unit) {
         Box(Modifier.fillMaxSize().background(Ink.night.copy(0.18f)))
         Canvas(Modifier.fillMaxSize()) {
             // The preview fills the screen, so the side that is cut decides the scale.
+            val view = view()
             val focal = max(size.width * lens.first, size.height * lens.second)
             fun line(points: List<Offset?>, color: Color, width: Float, dash: Boolean = false) {
                 val path = Path()
@@ -194,14 +199,14 @@ fun SunScreen(desk: Desk, back: () -> Unit) {
                 Round(Icons.AutoMirrored.Rounded.ArrowBack, "Back", dark = true, onClick = back)
                 Chip(if (here != null) "Your place" else area.short, dark = true, icon = Icons.Rounded.MyLocation) { if (context.allowed(Manifest.permission.ACCESS_COARSE_LOCATION)) locate() else askPlace.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
             }
-            if (sensed == null) Text("This phone has no compass. Drag to look around.", color = Color.White, style = type.bodyMedium)
+            if (!compass) Text("This phone has no compass. Drag to look around.", color = Color.White, style = type.bodyMedium)
             else if (!steady) Text("The compass is unsure. Move the phone in a figure eight.", color = Color.White, style = type.bodyMedium)
         }
         Column(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Ink.night.copy(0.88f), Ink.night))).navigationBarsPadding().padding(22.dp, 44.dp, 22.dp, 16.dp), Arrangement.spacedBy(10.dp)) {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
-                Text("A window facing ${Sun.name(view.heading)}", style = type.headlineMedium)
+                Text("A window facing ${Sun.name(facing)}", style = type.headlineMedium)
                 for ((name, day) in listOf("Today" to today, "Longest day" to june, "Shortest day" to december)) Row {
-                    val hours = Sun.through(day, view.heading)
+                    val hours = remember(day, facing) { Sun.through(day, facing) }
                     Text(name, Modifier.width(112.dp), color = Color.White.copy(0.75f), style = type.bodyMedium)
                     Text(if (hours.isEmpty()) "No direct sun" else hours.joinToString(" and ") { "${Sun.clock(it.first)} to ${Sun.clock(it.last)}" }, style = type.labelMedium)
                 }

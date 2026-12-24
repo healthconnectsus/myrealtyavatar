@@ -29,6 +29,7 @@ class Desk(val context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val store = context.getSharedPreferences("desk", Context.MODE_PRIVATE)
     val lines = Lines(context)
+    val voices = Voices(context)
     val moments = Moments(context)
     val player = Player(context)
     val team = Team(this)

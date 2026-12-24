@@ -16,6 +16,7 @@ The website's advisors on a phone: they talk, and the phone adds what a browser 
 ```
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ./gradlew :app:assembleDebug -Psite=http://10.0.2.2:3000   # against a local copy of the website, from an emulator
+./gradlew :app:connectedDebugAndroidTest -Psite=http://10.0.2.2:3000   # makes a film; shares with the local website
 MRA_KEYSTORE=… MRA_KEYSTORE_PASSWORD=… ./gradlew :app:assembleRelease
 ```
 
@@ -26,5 +27,6 @@ The signing key is not in this repository. An app signed with another key can't 
 - Faces, voices, pictures and market history are copied from `public/` and `src/lib/market-snapshot.json` at build time, so there is one copy of each. Spoken lines are in `assets/lines.json` and must match the recordings.
 - `Numbers.kt` repeats the arithmetic of `src/lib/money.ts`, `market.ts` and `decide.ts`; `Expert.kt` repeats `expert.ts`. Change both. `NumbersTest` holds figures worked out with the website's code.
 - The advisor's page is served from inside the app under `app.myrealtyavatar.com`. Live answers depend on that address being allowed by the My Avatar and Me kit.
-- The app uses the website's own API (`/api/home`, `/api/photos`, `/api/notes`, `/api/join`, `/api/market`). A bot check on `/api` in Vercel's firewall would lock the app out.
+- The app uses the website's own API (`/api/home`, `/api/photos`, `/api/notes`, `/api/join`, `/api/market`, `/api/voice/{advisor}/{line}`). A bot check on `/api` in Vercel's firewall would lock the app out.
+- The voice comes from `/api/voice`, which keeps the secret key on the server. Without it (or with no network) the recordings inside the app are played.
 - Tours, notes and photos stay on the phone until somebody shares them. Photos are written again without place or camera details. Backups are off.

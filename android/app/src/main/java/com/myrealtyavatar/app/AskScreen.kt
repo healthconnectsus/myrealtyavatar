@@ -83,6 +83,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -130,15 +131,19 @@ fun AskScreen(desk: Desk, begin: String?, open: (Screen) -> Unit) {
     val turns = remember { mutableStateListOf<Pair<String, String>>() }
     DisposableEffect(Unit) { onDispose { ears.stop() } }
 
-    suspend fun say(key: String) = stage.say(who.id, key, desk.lines.text(who.id, key))
-    fun hush() { ears.stop(); stage.hearing(false); stage.mood(""); stage.hush() }
+    suspend fun say(key: String): Boolean {
+        desk.voices.prepare(who.id, key)
+        return stage.say(who.id, key, desk.lines.text(who.id, key))
+    }
+    var job by remember { mutableStateOf<Job?>(null) }
+    fun hush() { job?.cancel(); thinking = false; ears.stop(); stage.hearing(false); stage.mood(""); stage.hush() }
 
     fun ask(question: String) {
         val text = question.trim().take(400)
         if (text.isEmpty() || thinking) return
         hush()
         asked = text; reply = ""; hint = ""; typing = false; card = Card.none
-        scope.launch {
+        job = scope.launch {
             val order = command(text)
             if (order?.go != null) {
                 open(when (order.go) { Go.tour -> Screen.Capture(false); Go.note -> Screen.Capture(true); Go.sun -> Screen.SunFinder; Go.weigh -> Screen.Weigh })
@@ -146,7 +151,9 @@ fun AskScreen(desk: Desk, begin: String?, open: (Screen) -> Unit) {
             }
             val ready = answer(text, desk.home.mode)
             if (ready != null) {
-                stage.mood("thinking"); delay(450); stage.mood("")
+                stage.mood("thinking")
+                withTimeoutOrNull(3000) { desk.voices.prepare(who.id, ready.line) } ?: Unit
+                delay(350); stage.mood("")
                 card = ready.card
                 reply = desk.lines.text(who.id, ready.line)
                 turns += "user" to text; turns += "persona" to reply

@@ -263,7 +263,7 @@ fun WeighScreen(desk: Desk, back: () -> Unit) {
             if (at < list.size) RoundPage(desk, list[at], stones[listOf("price", "market", "money", "years", "home").indexOf(list[at].id)]) { vote(list[at].id, it) }
             else {
                 val result = verdict(desk.votes.values, desk.home.mode)
-                LaunchedEffect(Unit) { desk.player.open("asset:voices/nina-w_verdict.mp3", begin = true) }
+                LaunchedEffect(Unit) { desk.voices.prepare("nina", "w_verdict"); desk.player.open(desk.voices.source("nina", "w_verdict"), begin = true) }
                 Column(Modifier.fillMaxSize().padding(26.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                     Text(result.title, color = Color.White, style = type.displayLarge.copy(fontSize = type.headlineLarge.fontSize * 1.3f), textAlign = TextAlign.Center)
                     Text(result.next, color = Color.White.copy(0.9f), textAlign = TextAlign.Center)
@@ -309,12 +309,12 @@ private val Offset.Companion.VectorConverter get() = androidx.compose.animation.
 
 @Composable
 private fun Argument(desk: Desk, who: String, side: String, case: Case, line: String, on: Boolean, modifier: Modifier, pick: () -> Unit) {
-    val sound = "asset:voices/$who-$line.mp3"
-    val speaking = desk.player.source == sound && desk.player.playing
+    val scope = rememberCoroutineScope()
+    val speaking = desk.player.playing && desk.player.source.endsWith("$who-$line.mp3")
     val advisor = desk.lines.advisor(who)
     val lift by animateFloatAsState(if (on) 1.03f else 1f, label = "lift")
     Column(modifier.graphicsLayer { scaleX = lift; scaleY = lift }.clip(RoundedCornerShape(20.dp)).background(if (on) Color.White.copy(0.24f) else Color.White.copy(0.1f)).clickable(role = Role.Button, onClickLabel = "Put the stone here", onClick = pick).verticalScroll(rememberScrollState()).padding(14.dp), Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.clip(CircleShape).clickable(role = Role.Button) { if (speaking) desk.player.close() else desk.player.open(sound, begin = true) }.semantics { contentDescription = "Hear ${advisor.name}" }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Row(Modifier.clip(CircleShape).clickable(role = Role.Button) { if (speaking) desk.player.close() else scope.launch { desk.voices.prepare(who, line); desk.player.open(desk.voices.source(who, line), begin = true) } }.semantics { contentDescription = "Hear ${advisor.name}" }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Box {
                 rememberPicture("asset:avatar/$who.jpg", 320)?.let { Image(it, null, Modifier.size(50.dp).clip(CircleShape).border(if (speaking) 3.dp else 0.dp, if (speaking) Ink.lamp else Color.Transparent, CircleShape), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter) }
                 Box(Modifier.align(Alignment.BottomEnd).size(22.dp).clip(CircleShape).background(Color.White), Alignment.Center) { Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(14.dp), tint = Ink.ink) }
