@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/all" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_back" android:gravity="center_vertical" android:orientation="vertical" android:padding="16dp">
+    <TextView android:id="@+id/label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:text="30-year mortgage rate" android:textColor="#C9D6E0" android:textSize="13sp" />
+    <TextView android:id="@+id/rate" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:text="7.15%" android:textColor="@color/lamp" android:textSize="34sp" android:textStyle="bold" />
+    <TextView android:id="@+id/move" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:text="This week" android:textColor="#C9D6E0" android:textSize="13sp" />
+    <TextView android:id="@+id/pay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:text="Your payment" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginTop="8dp" android:textStyle="bold" />
+    <TextView android:id="@+id/home" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:text="Your home" android:textColor="#C9D6E0" android:textSize="13sp" />
+</LinearLayout>

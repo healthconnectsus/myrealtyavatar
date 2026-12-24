@@ -1,0 +1,5 @@
+<!-- Debug builds may talk to a copy of the website on this computer. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain><domain>localhost</domain></domain-config>
+</network-security-config>

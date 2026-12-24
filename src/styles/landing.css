@@ -145,3 +145,9 @@ details p { color: var(--soft); padding-bottom: 20px; max-width: 62ch; }
 .talk .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .talk .chips button { min-height: 44px; padding: 0 16px; border: 1px solid #b9b3dd; border-radius: 99px; font-weight: 600; } .talk .chips button:hover { border-color: var(--ink); } .talk .error { margin-top: 12px; } .at-talk > .picks { margin-top: 16px; }
 .reply-next .greet-ask { width: 100%; margin-top: 4px; grid-column: 1 / -1; }
 @media (max-width: 600px) { .talk .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding-inline: 20px; scrollbar-width: none; } .talk .chips button { white-space: nowrap; flex: none; } }
+
+/* The Android app's page */
+.get-row { display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: center; margin: 30px 0 36px; } .get-row > div { flex: 1 1 300px; display: grid; gap: 12px; justify-items: start; }
+.get-row figure { margin: 0; display: grid; gap: 8px; justify-items: center; width: 190px; text-align: center; } .get-row figure svg { width: 132px; height: 132px; display: block; }
+.get-shots { width: 100%; height: auto; border-radius: 18px; } .info ol { padding-left: 1.3em; } .get-print { overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+@media (max-width: 700px) { .get-row figure { display: none; } .get-row .btn { width: 100%; } }
