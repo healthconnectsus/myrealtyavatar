@@ -5,7 +5,7 @@ const AVATARS = "https://www.myavatarandme.com";
 export const policy = (scripts: string) =>
   [
     "default-src 'self'",
-    `script-src 'self' ${AVATARS} ${scripts}${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' ${scripts} ${AVATARS}${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' blob: data: ${AVATARS}`,
     "media-src 'self' blob:",
