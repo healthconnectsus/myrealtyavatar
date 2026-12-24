@@ -178,7 +178,7 @@ export const pages: Record<string, Page> = {
           <li><b>We</b> can access stored data when we need to run, repair or protect the site.</li>
         </ul>
         <h2>Companies that help us run the site</h2>
-        <p>Vercel hosts the site and Neon hosts the database. Data is processed in the United States. My Avatar and Me (myavatarandme.com) delivers the advisors’ moving pictures and live answers, so it receives your internet address and counts how often an advisor is shown and speaks. DeepSeek writes the live answers. As the host, Vercel also handles technical data such as internet addresses and request logs.</p>
+        <p>Vercel hosts the site and Neon hosts the database. Data is processed in the United States. My Avatar and Me (myavatarandme.com) delivers the advisors’ moving pictures, their voices and their live answers. Your browser gets the pictures and live answers from there, so that service receives your internet address and counts how often an advisor is shown and speaks. The advisors’ prepared lines are turned into sound by My Avatar and Me and Microsoft. Those lines are the same for everyone and contain nothing about you. DeepSeek writes the live answers. As the host, Vercel also handles technical data such as internet addresses and request logs.</p>
         <p>We don’t sell your data, show ads, or use advertising or analytics trackers. We may disclose data if the law requires it.</p>
         <h2>How long we keep it</h2>
         <p>A demo home closes 14 days after it was opened, and everything in it is deleted within about a day after that. Copies in the database provider’s backups can remain for a short time longer. The sample dashboards are deleted when you leave them, or after 14 days.</p>

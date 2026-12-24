@@ -9,7 +9,7 @@ export const advisors: Advisor[] = [
 ];
 export const advisor = (id: AdvisorId) => advisors.find((item) => item.id === id) ?? advisors[0];
 
-/** Every line is recorded in each advisor's own voice: /voices/ID-KEY.mp3 */
+/** My Avatar and Me says each line in the advisor's own voice (/api/voice/ID/KEY). The backup recordings are /voices/ID-KEY.mp3 */
 export const lines = {
   price_buy: "Start with the price per square foot, then compare three recent sales nearby. If this home sits above them, ask what justifies the difference.",
   price_sell: "Price it where the last three sales agree, not where we hope. The first two weeks on the market usually bring the most attention.",

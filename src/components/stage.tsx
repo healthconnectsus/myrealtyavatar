@@ -137,7 +137,7 @@ export function Stage({ who, scene, muted = false, onLine, ref }: {
   };
 
   useImperativeHandle(ref, () => ({
-    say: (key) => speak(lineText(who, key), `/voices/${who}-${key}.mp3`),
+    say: (key) => speak(lineText(who, key), `/api/voice/${who}/${key}`),
     answer: speak,
     stop,
     mood(state) {
