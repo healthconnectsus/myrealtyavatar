@@ -3,6 +3,7 @@ package com.myrealtyavatar.app
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -43,32 +44,74 @@ class Desk(val context: Context) {
     /** True when the figures came from the website just now, rather than from the copy inside the app. */
     var live by mutableStateOf(false)
         private set
+    /** Every home being looked at. The one in question is among them. */
+    val homes = mutableStateListOf<Home>()
+    /** How loud it was, home by home. Only the level is kept, never the sound. */
+    val readings = mutableStateListOf<Reading>()
+    /** A notification when mortgage rates move. Off until somebody asks for it. */
+    var alerts by mutableStateOf(store.getBoolean("alerts", false))
+        private set
     val votes = mutableStateMapOf<String, Vote>()
     var met: Boolean
         get() = store.getBoolean("met", false)
         set(value) = store.edit { putBoolean("met", value) }
 
-    init { refresh() }
+    init {
+        runCatching { JSONArray(store.getString("homes", "[]")).let { list -> for (i in 0 until list.length()) homes += home(list.getJSONObject(i)) } }
+        if (homes.none { it.address == home.address }) homes.add(0, home)
+        runCatching { JSONArray(store.getString("quiet", "[]")).let { list -> for (i in 0 until list.length()) list.getJSONObject(i).run { readings += Reading(getString("place"), getInt("level"), getInt("peak"), getInt("bursts"), getLong("at")) } } }
+        refresh()
+    }
 
     fun choose(who: String) { advisor = who; store.edit { putString("advisor", who) } }
+    /** Changes the home in question. */
     fun change(next: Home) {
         val before = home
-        home = next
-        store.edit {
-            putString("home", JSONObject().put("mode", next.mode.name).put("address", next.address).put("city", next.city).put("price", next.price).put("sqft", next.sqft)
-                .put("beds", next.beds).put("baths", next.baths).put("payoff", next.payoff).put("rent", next.rent).put("sample", next.sample).toString())
+        val at = homes.indexOfFirst { it.address == before.address }
+        homes.removeAll { it.address == next.address && it.address != before.address } // two homes can't share an address
+        if (at in homes.indices) homes[at] = next else homes.add(0, next)
+        if (before.address != next.address) {
+            moments.moved(before.address, next.address)
+            for (i in readings.indices) if (readings[i].place == before.address) readings[i] = readings[i].copy(place = next.address)
+            saveReadings()
         }
-        if (before.mode != next.mode) votes.clear()
-        if (before.city != next.city && areaFor(next.city) != market.area) { market = savedMarket(areaFor(next.city)); live = false; refresh() }
+        put(next, before)
     }
-    private fun readHome() = runCatching {
-        JSONObject(store.getString("home", null)!!).run {
-            Home(Mode.valueOf(getString("mode")), getString("address"), getString("city"), getDouble("price"), getDouble("sqft"), getInt("beds"), getDouble("baths"), getDouble("payoff"), getDouble("rent"), getBoolean("sample"))
-        }
-    }.getOrDefault(Home())
+    /** Puts another home in question: one from the list, or a new one. */
+    fun look(next: Home) {
+        val at = homes.indexOfFirst { it.address == next.address }
+        if (at >= 0) homes[at] = next else homes += next
+        if (next.address != home.address) votes.clear()
+        put(next, home)
+    }
+    fun drop(address: String) {
+        if (address == home.address) return
+        homes.removeAll { it.address == address }
+        saveHomes()
+    }
+    private fun put(next: Home, before: Home) {
+        home = next
+        saveHomes()
+        if (before.mode != next.mode) votes.clear()
+        if (areaFor(next.city) != market.area) { market = savedMarket(areaFor(next.city)); live = false; refresh() }
+    }
+    private fun json(h: Home) = JSONObject().put("mode", h.mode.name).put("address", h.address).put("city", h.city).put("price", h.price).put("sqft", h.sqft)
+        .put("beds", h.beds).put("baths", h.baths).put("payoff", h.payoff).put("rent", h.rent).put("sample", h.sample)
+    private fun home(o: JSONObject) = o.run { Home(Mode.valueOf(getString("mode")), getString("address"), getString("city"), getDouble("price"), getDouble("sqft"), getInt("beds"), getDouble("baths"), getDouble("payoff"), getDouble("rent"), getBoolean("sample")) }
+    private fun saveHomes() = store.edit { putString("home", json(home).toString()); putString("homes", JSONArray(homes.map(::json)).toString()) }
+    private fun readHome() = runCatching { home(JSONObject(store.getString("home", null)!!)) }.getOrDefault(Home())
+
+    fun keep(reading: Reading) { readings += reading; while (readings.size > 60) readings.removeAt(0); saveReadings() }
+    fun quiet(address: String) = readings.lastOrNull { it.place == address }
+    private fun saveReadings() = store.edit { putString("quiet", JSONArray(readings.map { JSONObject().put("place", it.place).put("level", it.level).put("peak", it.peak).put("bursts", it.bursts).put("at", it.at) }).toString()) }
+
+    fun alert(on: Boolean) { alerts = on; store.edit { putBoolean("alerts", on) }; RateWatch.set(context, on) }
+
+    /** The photos taken in one home. Older ones carry no address and count for the home in question. */
+    fun shots(address: String) = moments.all.filter { it.place == address || (it.place.isEmpty() && address == home.address) }.flatMap { it.shots }
 
     /** Hearts and changes marked on photos. They feed the last question of the scale. */
-    val marks get() = moments.all.flatMap { it.shots }.map { it.feeling }.filter { it.isNotEmpty() }
+    val marks get() = shots(home.address).map { it.feeling }.filter { it.isNotEmpty() }
 
     private fun cache(area: Area) = File(context.cacheDir, "market-${area.id}.json")
     private fun savedMarket(area: Area): Market =
@@ -82,15 +125,16 @@ class Desk(val context: Context) {
     fun refresh() {
         val area = market.area
         scope.launch {
-            val fresh = withContext(Dispatchers.IO) {
-                runCatching {
-                    val text = http("GET", "${BuildConfig.SITE}/api/market?area=${area.id}").text
-                    parse(area, JSONObject(text)).also { cache(area).writeText(text) }
-                }.getOrNull()
-            }
+            val fresh = withContext(Dispatchers.IO) { fetch(area) }
             if (fresh != null && market.area == area) { market = fresh; live = true; RateWidget.update(context) }
         }
     }
+
+    /** Asks the website, off the main thread. Null when it can't be reached. Only the area's number is sent. */
+    fun fetch(area: Area): Market? = runCatching {
+        val text = http("GET", "${BuildConfig.SITE}/api/market?area=${area.id}").text
+        parse(area, JSONObject(text)).also { cache(area).writeText(text) }
+    }.getOrNull()
 
     private fun parse(area: Area, o: JSONObject): Market {
         val a = o.getJSONObject("area")

@@ -76,7 +76,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.ViewColumn
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -88,6 +92,8 @@ fun DecideScreen(desk: Desk, open: (Screen) -> Unit) {
     val market = desk.market
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
+    var making by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     fun change(next: Home) = desk.change(next)
     fun tell() { scope.launch { runCatching { desk.team.push() } } }
 
@@ -100,6 +106,17 @@ fun DecideScreen(desk: Desk, open: (Screen) -> Unit) {
                     Text("${home.city}. ${home.beds} bed, ${"%.1f".format(home.baths).removeSuffix(".0")} bath, ${"%,.0f".format(home.sqft)} sq ft" + if (home.sample) ". Sample home" else "", color = Ink.soft, style = type.bodyMedium)
                 }
                 Round(Icons.Rounded.Edit, "Change the home") { editing = true }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Press(if (desk.homes.size > 1) "${desk.homes.size} homes" else "Compare", Modifier.weight(1f), Icons.Rounded.ViewColumn) { open(Screen.Compare) }
+                Press(if (making) "Writing…" else "Send a brief", Modifier.weight(1f), Icons.Rounded.Description, enabled = !making) {
+                    making = true
+                    scope.launch {
+                        val file = runCatching { withContext(Dispatchers.Default) { brief(context, desk) } }.getOrNull()
+                        making = false
+                        if (file != null) shareFiles(context, listOf(file), "application/pdf", "${home.address}: the figures, the market and what we saw. Made with MyRealtyAvatar.")
+                    }
+                }
             }
         }
         Column(Modifier.fillMaxWidth().background(Ink.deep).padding(20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
@@ -163,10 +180,10 @@ private fun YourLine(home: Home, rate: Double, change: (Double) -> Unit) {
 }
 
 @Composable
-private fun EditHome(home: Home, close: () -> Unit, save: (Home) -> Unit) {
+fun EditHome(home: Home, close: () -> Unit, title: String = "The home", save: (Home) -> Unit) {
     var address by remember { mutableStateOf(home.address) }
     var city by remember { mutableStateOf(home.city) }
-    fun whole(value: Double) = "%.0f".format(value)
+    fun whole(value: Double) = if (value == 0.0) "" else "%.0f".format(value)
     var price by remember { mutableStateOf(whole(home.price)) }
     var sqft by remember { mutableStateOf(whole(home.sqft)) }
     var beds by remember { mutableStateOf("${home.beds}") }
@@ -186,7 +203,7 @@ private fun EditHome(home: Home, close: () -> Unit, save: (Home) -> Unit) {
                 else -> save(home.copy(address = address.trim(), city = city.trim(), price = p, sqft = s, beds = b.toInt(), baths = (t * 2).roundToInt() / 2.0, payoff = o, sample = home.sample && address.trim() == home.address))
             }
         }) { Text("Save") }
-    }, dismissButton = { TextButton(close) { Text("Cancel") } }, title = { Text("The home") }, text = {
+    }, dismissButton = { TextButton(close) { Text("Cancel") } }, title = { Text(title) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
             val digits = KeyboardOptions(keyboardType = KeyboardType.Decimal)
             OutlinedTextField(address, { address = it.take(80) }, label = { Text("Address") }, singleLine = true)

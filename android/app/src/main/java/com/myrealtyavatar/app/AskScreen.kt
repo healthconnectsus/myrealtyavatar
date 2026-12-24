@@ -146,7 +146,7 @@ fun AskScreen(desk: Desk, begin: String?, open: (Screen) -> Unit) {
         job = scope.launch {
             val order = command(text)
             if (order?.go != null) {
-                open(when (order.go) { Go.tour -> Screen.Capture(false); Go.note -> Screen.Capture(true); Go.sun -> Screen.SunFinder; Go.weigh -> Screen.Weigh })
+                open(when (order.go) { Go.tour -> Screen.Capture(false); Go.note -> Screen.Capture(true); Go.sun -> Screen.SunFinder; Go.weigh -> Screen.Weigh; Go.quiet -> Screen.Quiet; Go.compare -> Screen.Compare })
                 return@launch
             }
             val ready = answer(text, desk.home.mode)

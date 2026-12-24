@@ -8,6 +8,10 @@ The website's advisors on a phone: they talk, and the phone adds what a browser 
 | Tour | The voice runs while photos are taken. It plays back as one film, which can be sent as a video | `CaptureScreen.kt`, `StoryScreen.kt`, `Film.kt` |
 | Sun finder | The sun's path over the live camera, and the hours of direct sun through a window | `Sun.kt`, `SunScreen.kt` |
 | Decide | The price where the answer turns, payment, rent or buy, the market, and the scale: two advisors argue both sides | `DecideScreen.kt`, `Numbers.kt` |
+| Loudness | Fifteen seconds of listening give the room's level in decibels. Nothing is recorded | `Sound.kt`, `QuietScreen.kt` |
+| Side by side | Several homes on the same figures, each with its own photos and loudness | `CompareScreen.kt`, `Desk.kt` |
+| Home brief | A two-page PDF of the home: figures, market, photos. Made on the phone | `Brief.kt` |
+| Rate alert | A notification when the weekly rate moves, in dollars a month for the home. Off until asked for | `RateWatch.kt` |
 | Team | A shared home on the website. People who are invited need only a browser | `Team.kt`, `TeamScreen.kt` |
 | Widget and shortcuts | This week's rate on the home screen; hold the icon for tour, voice note and sun finder | `RateWidget.kt` |
 
@@ -30,3 +34,5 @@ The signing key is not in this repository. An app signed with another key can't 
 - The app uses the website's own API (`/api/home`, `/api/photos`, `/api/notes`, `/api/join`, `/api/market`, `/api/voice/{advisor}/{line}`). A bot check on `/api` in Vercel's firewall would lock the app out.
 - The voice comes from `/api/voice`, which keeps the secret key on the server. Without it (or with no network) the recordings inside the app are played.
 - Tours, notes and photos stay on the phone until somebody shares them. Photos are written again without place or camera details. Backups are off.
+- Loudness follows Android's rule for microphones (90 dB gives an average sample of 2500). Phones differ by a few decibels, and the screens say so.
+- A tour, photo or loudness reading belongs to the home that was in question when it was made (`Moment.place`, `Reading.place`).

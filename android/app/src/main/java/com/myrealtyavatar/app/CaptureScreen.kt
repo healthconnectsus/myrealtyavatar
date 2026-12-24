@@ -129,7 +129,7 @@ fun CaptureScreen(desk: Desk, voiceOnly: Boolean, back: () -> Unit, done: (Strin
         if (length == null && shots.isEmpty()) { problem = "That was too short to keep. Tap to record again."; seconds = 0f; return }
         val id = newId()
         val title = when { voiceOnly -> "Voice note, ${room.takeIf { it != "Other" } ?: "general"}"; else -> "Tour of ${desk.home.address}" }
-        desk.moments.add(Moment(id, title, System.currentTimeMillis(), length ?: 0f, if (length == null) "" else made.file.path, made?.let { bars(it.levels.toList()) }.orEmpty(), shots.toList()))
+        desk.moments.add(Moment(id, title, System.currentTimeMillis(), length ?: 0f, if (length == null) "" else made.file.path, made?.let { bars(it.levels.toList()) }.orEmpty(), shots.toList(), place = desk.home.address))
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         done(id)
     }

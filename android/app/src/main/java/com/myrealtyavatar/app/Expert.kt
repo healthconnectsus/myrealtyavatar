@@ -6,7 +6,7 @@ import org.json.JSONObject
 data class Advisor(val id: String, val name: String, val focus: String, val hello: String, val welcome: String)
 
 enum class Card { none, market, sales, rates, payment, rent, net, works, checklist, staging, price, team, decide }
-enum class Go { tour, note, sun, weigh }
+enum class Go { tour, note, sun, weigh, quiet, compare }
 data class Answer(val line: String, val card: Card, val go: Go? = null)
 
 /** Every advisor has these lines recorded in their own voice: voices/ID-KEY.mp3. */
@@ -30,6 +30,8 @@ fun command(question: String): Answer? = when {
     has(question, "(start|begin|record|make|film|do) .*\\b(tour|walk|video)|walk ?through") -> Answer("w_front", Card.none, Go.tour)
     has(question, "(take|snap|shoot|get) .*(photo|picture|pic)s?\\b|open .*camera") -> Answer("", Card.none, Go.tour)
     has(question, "(record|take|leave|make|start) .*(note|memo)") -> Answer("", Card.none, Go.note)
+    has(question, "nois[ey]|\\bloud|\\bquiet|decibel|sound level") -> Answer("", Card.none, Go.quiet)
+    has(question, "compare (the |my |our |these |both |two )?(homes|houses|places)|side by side|shortlist|which (home|house|one) (is|should|would)") -> Answer("", Card.none, Go.compare)
     has(question, "weigh|scale|both sides|for and against|pros and cons") -> Answer("", Card.none, Go.weigh)
     else -> null
 }

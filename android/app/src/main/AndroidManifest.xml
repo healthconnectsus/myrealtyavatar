@@ -6,6 +6,9 @@
     <!-- Only for the sun finder, only when asked, and only roughly. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Only for the rate alert, and only after somebody turns it on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
@@ -47,6 +50,7 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/rate_widget" />
         </receiver>
+        <service android:name=".RateWatch" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Pages inside the app send no usage reports. -->
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
     </application>

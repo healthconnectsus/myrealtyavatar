@@ -58,6 +58,7 @@ fun FigureCard(card: Card, desk: Desk, open: (Screen) -> Unit) {
                     Text(if (abs(gap) < 20) "For this home, that’s about the same payment as a year ago: ${money(now)} a month." else "For this home, that’s ${money(now)} a month, ${money(abs(gap))} ${if (gap > 0) "more" else "less"} than a year ago.", style = type.bodyMedium)
                 }
                 Small("Freddie Mac weekly average, 20% down, before tax and insurance.")
+                RateAlert(desk)
             }
             Card.market -> LeaningFigure(market)
             Card.sales, Card.price -> {
@@ -167,5 +168,23 @@ private fun TickRow(name: String, text: String, on: Boolean, flip: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).toggleable(on, role = Role.Checkbox) { flip() }.padding(vertical = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Box(Modifier.size(26.dp).clip(CircleShape).background(if (on) Ink.ink else Ink.line), Alignment.Center) { if (on) Icon(Icons.Rounded.Check, null, Modifier.size(18.dp), tint = Color.White) }
         Column { Text(name, style = type.titleMedium); Text(text, style = type.bodyMedium, color = Ink.soft) }
+    }
+}
+
+/** A switch for the notification when rates move. Asking for it is the only thing that turns it on. */
+@Composable
+private fun RateAlert(desk: Desk) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var refused by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { if (it) desk.alert(true) else refused = true }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).toggleable(desk.alerts, role = Role.Switch) { on ->
+        refused = false
+        if (on && android.os.Build.VERSION.SDK_INT >= 33 && !context.allowed(android.Manifest.permission.POST_NOTIFICATIONS)) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) else desk.alert(on)
+    }.padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Tell me when rates move", style = type.titleMedium)
+            Text(if (refused) "Notifications are off for this app. Turn them on in the phone’s settings." else "A notification with what it means for this home, in dollars a month.", style = type.bodyMedium, color = Ink.soft)
+        }
+        androidx.compose.material3.Switch(desk.alerts, null)
     }
 }

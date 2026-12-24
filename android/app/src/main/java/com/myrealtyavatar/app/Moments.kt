@@ -38,6 +38,8 @@ data class Shot(val id: String, val file: String, val at: Float, val room: Strin
 data class Moment(
     val id: String, val title: String, val created: Long, val seconds: Float = 0f, val audio: String = "",
     val levels: List<Float> = emptyList(), val shots: List<Shot> = emptyList(), val remote: String = "", val sample: Boolean = false,
+    /** The address of the home it was made in. */
+    val place: String = "",
 ) {
     val shared get() = remote.isNotEmpty() || (audio.isEmpty() && shots.isNotEmpty() && shots.all { it.remote.isNotEmpty() })
     val kind get() = when { audio.isEmpty() -> "Photos"; shots.isEmpty() -> "Voice note"; else -> "Tour" }
@@ -61,6 +63,11 @@ class Moments(private val context: Context) {
         val at = all.indexOfFirst { it.id == id }
         if (at >= 0) { all[at] = edit(all[at]); save() }
     }
+    /** A home got another address: what was made there goes along. The sample stays with the sample home. */
+    fun moved(from: String, to: String) {
+        for (i in all.indices) if (all[i].place == from && !all[i].sample) all[i] = all[i].copy(place = to)
+        save()
+    }
     fun remove(id: String) {
         val moment = find(id) ?: return
         all.remove(moment)
@@ -75,7 +82,7 @@ class Moments(private val context: Context) {
     }
 
     private fun write(m: Moment) = JSONObject().put("id", m.id).put("title", m.title).put("created", m.created).put("seconds", m.seconds.toDouble()).put("audio", m.audio)
-        .put("levels", JSONArray(m.levels.map { (it * 100).toInt() })).put("remote", m.remote).put("sample", m.sample)
+        .put("levels", JSONArray(m.levels.map { (it * 100).toInt() })).put("remote", m.remote).put("sample", m.sample).put("place", m.place)
         .put("shots", JSONArray(m.shots.map { JSONObject().put("id", it.id).put("file", it.file).put("at", it.at.toDouble()).put("room", it.room).put("feeling", it.feeling).put("remote", it.remote) }))
 
     private fun read(o: JSONObject): Moment {
@@ -84,7 +91,7 @@ class Moments(private val context: Context) {
         return Moment(o.getString("id"), o.getString("title"), o.getLong("created"), o.getDouble("seconds").toFloat(), o.getString("audio"),
             List(levels.length()) { levels.getInt(it) / 100f },
             List(shots.length()) { i -> shots.getJSONObject(i).run { Shot(getString("id"), getString("file"), getDouble("at").toFloat(), getString("room"), getString("feeling"), getString("remote")) } },
-            o.getString("remote"), o.getBoolean("sample"))
+            o.getString("remote"), o.getBoolean("sample"), o.optString("place").ifEmpty { if (o.getBoolean("sample")) Home().address else "" })
     }
 
     /** Something to play with on the first day. It is labelled as a sample. */
@@ -92,7 +99,7 @@ class Moments(private val context: Context) {
         val rooms = listOf("Front" to "front", "Living room" to "living-wide", "Kitchen" to "kitchen-wide", "Primary bedroom" to "bedroom-wide", "Patio" to "patio-wide")
         val at = listOf(0f, 4.98f, 8.84f, 14.44f, 18.69f)
         val levels = List(80) { i -> 0.25f + 0.55f * ((i * 7919 + 13) % 100) / 100f * (if (i % 17 > 13) 0.2f else 1f) }
-        return Moment("sample", "Willow Creek Lane", System.currentTimeMillis(), 23.4f, "asset:sample-tour.m4a", levels, rooms.mapIndexed { i, (room, file) -> Shot("s$i", "asset:house/$file.webp", at[i], room) }, sample = true)
+        return Moment("sample", "Willow Creek Lane", System.currentTimeMillis(), 23.4f, "asset:sample-tour.m4a", levels, rooms.mapIndexed { i, (room, file) -> Shot("s$i", "asset:house/$file.webp", at[i], room) }, sample = true, place = Home().address)
     }
 
     /** Copies a picture from the gallery, turned the right way and without its place and camera details. */

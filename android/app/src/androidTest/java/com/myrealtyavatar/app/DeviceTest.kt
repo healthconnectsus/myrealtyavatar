@@ -70,4 +70,48 @@ class DeviceTest {
             assertTrue(desk.team.key.isEmpty() && !desk.moments.find("sample")!!.shared)
         }
     }
+
+    @Test fun theBriefIsAPdfWithTheHomeOnIt() {
+        val desk = context.desk
+        val file = runBlocking(Dispatchers.Main) { desk.keep(Reading(desk.home.address, 43, 71, 2, System.currentTimeMillis())); kotlinx.coroutines.withContext(Dispatchers.Default) { brief(context, desk) } }
+        val pages = android.graphics.pdf.PdfRenderer(android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY))
+        assertEquals(2, pages.pageCount)
+        // Kept as pictures, so that a person can look at them after the test.
+        for (i in 0 until pages.pageCount) pages.openPage(i).use { page ->
+            val picture = android.graphics.Bitmap.createBitmap(page.width * 2, page.height * 2, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(-1) }
+            page.render(picture, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+            File(context.cacheDir, "brief-${i + 1}.png").outputStream().use { picture.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            assertTrue("page ${i + 1} is not empty", (0 until picture.height step 9).any { y -> (0 until picture.width step 9).any { x -> picture.getPixel(x, y) != -1 } })
+        }
+        pages.close()
+    }
+
+    @Test fun homesKeepTheirOwnPhotos() {
+        val desk = context.desk
+        runBlocking(Dispatchers.Main) {
+            val first = desk.home
+            val other = Home(first.mode, "14 Test Street", first.city, 900_000.0, 2000.0, 3, 2.0, 0.0, first.rent, false)
+            desk.look(other)
+            assertEquals(other.address, desk.home.address)
+            assertTrue(desk.shots(other.address).isEmpty() && desk.shots(first.address).isNotEmpty())
+            desk.look(first)
+            desk.drop(other.address)
+            assertTrue(desk.homes.none { it.address == other.address })
+        }
+    }
+
+    /** It needs the website, so it runs with the local one only. */
+    @Test fun aNewRateIsTold() {
+        assumeTrue(BuildConfig.SITE.startsWith("http://10.0.2.2"))
+        assumeTrue(context.allowed("android.permission.POST_NOTIFICATIONS")) // install with -g
+        val desk = context.desk
+        runBlocking(Dispatchers.Main) { desk.alert(true) }
+        context.getSharedPreferences("rate-watch", 0).edit().putFloat("seen", 9.5f).commit()
+        val news = RateWatch.check(context)!!
+        assertTrue(news.first, news.first.startsWith("Mortgage rates fell to"))
+        val shown = context.getSystemService(android.app.NotificationManager::class.java).activeNotifications
+        assertTrue(shown.any { it.notification.extras.getString("android.title") == news.first })
+        assertEquals(null, RateWatch.check(context)) // told once
+        runBlocking(Dispatchers.Main) { desk.alert(false) }
+    }
 }

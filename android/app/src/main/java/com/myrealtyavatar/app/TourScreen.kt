@@ -28,6 +28,8 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,7 +72,7 @@ fun TourScreen(desk: Desk, open: (Screen) -> Unit) {
             busy = true
             val shots = withContext(Dispatchers.IO) { picked.mapNotNull { desk.moments.import(it) }.map { Shot(newId(), it.path, 0f, "Other") } }
             busy = false
-            if (shots.isNotEmpty()) { val id = newId(); desk.moments.add(Moment(id, "Photos of ${desk.home.address}", System.currentTimeMillis(), shots = shots)); open(Screen.Story(id)) }
+            if (shots.isNotEmpty()) { val id = newId(); desk.moments.add(Moment(id, "Photos of ${desk.home.address}", System.currentTimeMillis(), shots = shots, place = desk.home.address)); open(Screen.Story(id)) }
         }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -89,7 +91,13 @@ fun TourScreen(desk: Desk, open: (Screen) -> Unit) {
             Row(Modifier.padding(horizontal = 18.dp), Arrangement.spacedBy(10.dp)) {
                 Tool(Icons.Rounded.Mic, "Voice note", Modifier.weight(1f)) { open(Screen.Capture(true)) }
                 Tool(Icons.Rounded.AddPhotoAlternate, if (busy) "Adding…" else "Add photos", Modifier.weight(1f)) { if (!busy) gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+            }
+        }
+        item {
+            Row(Modifier.padding(horizontal = 18.dp), Arrangement.spacedBy(10.dp)) {
                 Tool(Icons.Rounded.WbSunny, "Sun finder", Modifier.weight(1f)) { open(Screen.SunFinder) }
+                Tool(Icons.Rounded.GraphicEq, desk.quiet(desk.home.address)?.let { "Loudness, ${it.level} dB" } ?: "Loudness", Modifier.weight(1f)) { open(Screen.Quiet) }
+                Tool(Icons.Rounded.ViewColumn, "Side by side", Modifier.weight(1f)) { open(Screen.Compare) }
             }
         }
         item { Text("Kept on this phone", Modifier.padding(start = 22.dp, top = 10.dp), style = type.titleLarge) }

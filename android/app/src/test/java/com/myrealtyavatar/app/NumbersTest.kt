@@ -49,7 +49,10 @@ class NumbersTest {
         assertEquals(Go.sun, command("How much sun does it get?")?.go)
         assertEquals(Go.tour, command("Take a photo")?.go)
         assertEquals(Go.note, command("Record a voice note")?.go)
+        assertEquals(Go.quiet, command("Is it noisy here?")?.go)
+        assertEquals(Go.compare, command("Compare my homes")?.go)
         assertEquals(null, answer("What is escrow?", Mode.buyer))
+        for (mode in Mode.entries) for (question in suggestions.getValue(mode)) assertEquals(question, null, command(question)?.go?.takeIf { it == Go.quiet || it == Go.compare })
         val lines = JSONObject(File("src/main/assets/lines.json").readText()).getJSONObject("lines")
         for (mode in Mode.entries) for (question in suggestions.getValue(mode)) answer(question, mode)?.let { found ->
             assertTrue(lines.has(found.line))
@@ -86,5 +89,51 @@ class NumbersTest {
             assertTrue(made.all { it.third - it.second > 0.25f })
         }
         assertTrue(scenes(emptyList(), 5f).isEmpty())
+    }
+
+    @Test fun loudnessFollowsTheMicrophone() {
+        // A steady tone whose average sample is 2500 is what Android calls 90 decibels; a tenth of that is 20 fewer.
+        fun tone(size: Int) = ShortArray(4410) { i -> (size * 1.41421356 * kotlin.math.sin(i * 0.3)).toInt().toShort() }
+        assertEquals(90.0, Sound.decibels(tone(2500)), 0.2)
+        assertEquals(70.0, Sound.decibels(tone(250)), 0.3)
+        assertEquals(22.0, Sound.decibels(ShortArray(4410)), 0.1) // silence: the lowest it can say
+        // One slam doesn't move the usual level; it is counted once, however long it lasts.
+        val room = List(150) { i -> if (i in 40..44 || i == 90) 71.0 else 42.0 + i % 3 }
+        assertEquals(Heard(43, 71, 2), Sound.summary(room))
+        assertEquals("Quiet", Sound.name(43)); assertEquals("Loud", Sound.name(70))
+    }
+
+    @Test fun oneClearWinner() {
+        assertEquals(1, best(listOf(5.0, 3.0, null), true))
+        assertEquals(0, best(listOf(5.0, 3.0, null), false))
+        assertEquals(null, best(listOf(3.0, 3.0), true))
+        assertEquals(null, best(listOf(3.0, null), true))
+    }
+
+    @Test fun rateNewsIsInDollars() {
+        val home = Home()
+        val (title, text) = rateNews(home, 7.15, 6.90)!!
+        assertEquals("Mortgage rates fell to 6.90%", title)
+        // The same sum as the payment card: a 1,000,000 loan at each rate.
+        val gap = payment(1e6, 7.15) - payment(1e6, 6.90)
+        assertTrue(text, text.contains("${money(gap)} less a month") && text.contains(home.address))
+        assertTrue(rateNews(home.copy(mode = Mode.seller), 6.90, 7.15)!!.second.contains("more a month"))
+        assertEquals(null, rateNews(home, 7.15, 7.15))
+    }
+
+    @Test fun theBriefSaysWhatTheAppSays() {
+        val home = Home()
+        val shots = listOf(Shot("a", "", 0f, "Kitchen", "love"), Shot("b", "", 0f, "Patio"), Shot("c", "", 0f, "Bath", "change"))
+        val facts = briefFacts(home, market("19740"), shots, Reading(home.address, 43, 71, 2, 0), emptyMap(), LocalDate.of(2026, 12, 23))
+        assertEquals(listOf("Asking price", "Against the area", "A month"), facts.figures.map { it.first })
+        assertEquals(money(payment(home.price * 0.8, market("19740").rate)), facts.figures[2].second)
+        assertEquals("3 photos: 1 loved, 1 to change.", facts.seen)
+        assertEquals(listOf("a", "c", "b"), facts.shots.map { it.id })
+        assertTrue(facts.notes.any { it.first == "How loud it was" && it.second.contains("43 decibels") })
+        assertTrue(facts.notes.none { it.first == "Where you stand" })
+        assertTrue(facts.footer.contains("December 23, 2026") && facts.footer.contains("sample home"))
+        val seller = briefFacts(home.copy(mode = Mode.seller, sample = false), market("US"), emptyList(), null, emptyMap(), LocalDate.of(2026, 12, 23))
+        assertEquals(short(takeHome(home.price, home.payoff)), seller.figures.last().second)
+        assertTrue(seller.seen.isEmpty() && !seller.footer.contains("sample"))
     }
 }

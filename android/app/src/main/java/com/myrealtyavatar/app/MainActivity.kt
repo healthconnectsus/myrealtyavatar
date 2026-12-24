@@ -60,6 +60,8 @@ sealed interface Screen {
     data class Story(val id: String) : Screen
     data object SunFinder : Screen
     data object Weigh : Screen
+    data object Quiet : Screen
+    data object Compare : Screen
 }
 
 class MainActivity : ComponentActivity() {
@@ -96,7 +98,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(wanted) { wanted?.let { wanted = null; if (it !is Screen.Tabs) open(Screen.Tabs(Tab.tour)); open(it) } }
         BackHandler(path.size > 1 || (now as? Screen.Tabs)?.tab != Tab.ask) { back() }
 
-        val dark = !(now is Screen.Tabs && now.tab != Tab.ask)
+        val dark = !(now is Screen.Tabs && now.tab != Tab.ask) && now != Screen.Compare
         // Tour and an empty Team begin with a photo under the clock.
         val photo = now is Screen.Tabs && (now.tab == Tab.tour || now.tab == Tab.team && desk.team.key.isEmpty())
         LaunchedEffect(dark, photo) {
@@ -118,6 +120,8 @@ class MainActivity : ComponentActivity() {
                         is Screen.Story -> StoryScreen(desk, screen.id, ::back)
                         Screen.SunFinder -> SunScreen(desk, ::back)
                         Screen.Weigh -> WeighScreen(desk, ::back)
+                        Screen.Quiet -> QuietScreen(desk, ::back)
+                        Screen.Compare -> CompareScreen(desk, ::back)
                     }
                 }
                 if (photo) Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Ink.night.copy(0.75f), Color.Transparent))).statusBarsPadding().height(12.dp))
