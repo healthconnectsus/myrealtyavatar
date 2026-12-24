@@ -63,6 +63,28 @@ export function SignIn() {
   );
 }
 
+type TeamInvite = { email: string; from: string; home: string; /** Whether this address has an account, and whether it is signed in here. */ account: "none" | "closed" | "open"; other: string };
+export function Register({ token, invite }: { token: string; invite: TeamInvite | null }) {
+  const { busy, error, send } = useSend("/api/register");
+  if (!invite) return <Gate><h1>This invitation has expired</h1><p>It may have been used already or taken back. Ask the person who invited you to send it again.</p><Link className="dbtn main" href="/signin">Go to sign in</Link></Gate>;
+  return (
+    <Gate>
+      <h1>Join {invite.from}’s team</h1>
+      <p>{invite.home && <>It’s about {invite.home}. </>}You’ll see the notes, photos and numbers the team shares, and they’ll see what you share.</p>
+      <form className="form" onSubmit={(event) => send({ token, ...values(event) })}>
+        {invite.account === "none" && <label className="wide">Your name<input name="name" autoComplete="name" required maxLength={60} autoFocus /></label>}
+        <label className="wide">Email<input type="email" value={invite.email} readOnly autoComplete="username" /></label>
+        {invite.account === "none" && <label className="wide">Choose a password<input name="password" type="password" autoComplete="new-password" minLength={10} required /><small>At least 10 characters</small></label>}
+        {invite.account === "closed" && <label className="wide">Password<input name="password" type="password" autoComplete="current-password" required autoFocus /><small>You already have an account with this email. Sign in to join.</small></label>}
+        {invite.other && <p className="sub wide">You’re signed in here as {invite.other}. Joining signs you out of that account.</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="dbtn main" disabled={!!busy}>{busy ? "Joining…" : invite.account === "none" ? "Create my account and join" : "Join the team"}</button>
+      </form>
+      <p className="sub">By joining you agree to the <Link href="/terms">terms</Link> and the <Link href="/privacy">privacy policy</Link>.</p>
+    </Gate>
+  );
+}
+
 export function Welcome({ token, invite }: { token: string; invite: { name: string; email: string; agency: string | null; role: string } | null }) {
   const { busy, error, send } = useSend("/api/welcome");
   if (!invite) return <Gate><h1>This link has expired</h1><p>It may have been used already. Ask the person who invited you for a new one.</p><Link className="dbtn main" href="/signin">Go to sign in</Link></Gate>;

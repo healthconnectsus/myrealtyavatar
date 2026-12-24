@@ -42,7 +42,9 @@ export type HomeState = {
   deckToken: string;
   inviteToken: string;
   expires_at: string;
-  me: { id: string; name: string; is_owner: boolean; seen: number };
+  me: { id: string; name: string; is_owner: boolean; seen: number; account: boolean };
+  /** Asked by email and not here yet. Only the person who opened the home sees them. */
+  invited: { id: string; email: string }[];
   members: Member[];
   notes: Note[];
   photos: Photo[];
