@@ -6,7 +6,7 @@ import { roleName, stages, type Hold, type Inquiry, type Role, type SuperDesk } 
 import { ago } from "../team-tab";
 import { Columns, ORANGE, perDay, Rows, TEAL } from "./charts";
 import { Glyph } from "./glyph";
-import { Brief, Card, count, date, Empty, Face, Form, greeting, LinkBox, Pick, Pill, Search, Sheet, Status, Tile, type Alert, type Tools } from "./ui";
+import { Brief, Card, count, date, Empty, Face, Form, greeting, LinkBox, Pick, Pill, Search, Sheet, Status, Tile, type Alert, type Made, type Tools } from "./ui";
 
 type Props = { desk: SuperDesk; tools: Tools };
 const WEEK = 7 * 86400000;
@@ -115,7 +115,7 @@ export function SuperInquiries({ desk, tools }: Props) {
 
 export function SuperAgencies({ desk, tools, start }: Props & { start: boolean }) {
   const [adding, setAdding] = useState(start);
-  const [made, setMade] = useState<{ name: string; link: string | null } | null>(null);
+  const [made, setMade] = useState<Made | null>(null);
   return (
     <>
       <div className="bar"><p>Each agency has its own team, clients and advisor. Agencies never see each other.</p><button className="dbtn main" onClick={() => setAdding(true)}><Glyph name="plus" />Open an agency</button></div>
@@ -128,7 +128,7 @@ export function SuperAgencies({ desk, tools, start }: Props & { start: boolean }
       </section>
       {(adding || made) && (
         <Sheet title={made ? made.name : "Open an agency"} onClose={() => { setAdding(false); setMade(null); }}>
-          {made ? <LinkBox link={made.link} name={made.name} say={tools.say} /> : <Form button="Open agency" fields={[{ name: "name", label: "Agency name", wide: true }, { name: "city", label: "City", optional: true, wide: true }, { name: "person", label: "Who runs it?" }, { name: "email", label: "Their email", type: "email" }]} onSend={async (values) => { const link = await tools.act({ do: "agency.add", ...values }); if (link) setMade({ name: values.person, link: link.link ?? null }); }} />}
+          {made ? <LinkBox {...made} say={tools.say} /> : <Form button="Open agency" fields={[{ name: "name", label: "Agency name", wide: true }, { name: "city", label: "City", optional: true, wide: true }, { name: "person", label: "Who runs it?" }, { name: "email", label: "Their email", type: "email" }]} onSend={async (values) => { const sent = await tools.act({ do: "agency.add", ...values }); if (sent) setMade({ name: values.person, link: null, ...sent }); }} />}
         </Sheet>
       )}
     </>
@@ -140,7 +140,7 @@ export function SuperUsers({ desk, tools, show }: Props & { show: string | null 
   const [role, setRole] = useState<Role | "all">("all");
   const [status, setStatus] = useState(show === "invited" ? "invited" : "");
   const [adding, setAdding] = useState(false);
-  const [made, setMade] = useState<{ name: string; link: string | null } | null>(null);
+  const [made, setMade] = useState<Made | null>(null);
   const list = desk.people.filter((person) => (role === "all" || person.role === role) && (!status || person.status === status) && `${person.name} ${person.email} ${person.agency ?? ""}`.toLowerCase().includes(find.toLowerCase()));
   return (
     <>
@@ -154,13 +154,13 @@ export function SuperUsers({ desk, tools, show }: Props & { show: string | null 
         <table className="list">
           <thead><tr><th>Person</th><th>Role</th><th>Agency</th><th>Status</th><th>Last seen</th><th>Added</th><th>{" "}</th></tr></thead>
           <tbody>{list.map((person) => <tr key={person.id}><td><span className="who"><Face name={person.name} photo={person.photo} /><span><b>{person.name}</b><small>{person.email}</small></span></span></td><td>{roleName[person.role]}</td><td>{person.agency ?? "None"}</td><td><Status status={person.status} /></td><td>{person.seen_at ? ago(person.seen_at) : "Not yet"}</td><td>{date(person.created_at)}</td>
-            <td>{person.id !== desk.me.id && <span className="row-do">{person.status !== "suspended" && <button className="quiet" onClick={async () => { const link = await tools.act({ do: "person.link", id: person.id }); if (link) setMade({ name: person.name, link: link.link ?? null }); }}>{person.status === "invited" ? "New link" : "Password link"}</button>}<button className="quiet" onClick={() => tools.act({ do: "person.access", id: person.id, on: person.status === "suspended" }, person.status === "suspended" ? `${person.name} can sign in again` : `${person.name} can’t sign in any more`)}>{person.status === "suspended" ? "Let back in" : "Suspend"}</button></span>}</td></tr>)}</tbody>
+            <td>{person.id !== desk.me.id && <span className="row-do">{person.status !== "suspended" && <button className="quiet" onClick={async () => { const sent = await tools.act({ do: "person.link", id: person.id }); if (sent) setMade({ name: person.name, link: null, ...sent }); }}>{person.status === "invited" ? "Send again" : "Password link"}</button>}<button className="quiet" onClick={() => tools.act({ do: "person.access", id: person.id, on: person.status === "suspended" }, person.status === "suspended" ? `${person.name} can sign in again` : `${person.name} can’t sign in any more`)}>{person.status === "suspended" ? "Let back in" : "Suspend"}</button></span>}</td></tr>)}</tbody>
         </table>
         {!list.length && <Empty>Nobody fits these filters.</Empty>}
       </section>
       {(adding || made) && (
         <Sheet title={made ? made.name : "Invite somebody"} onClose={() => { setAdding(false); setMade(null); }}>
-          {made ? <LinkBox link={made.link} name={made.name} say={tools.say} /> : <Form button="Invite" fields={[{ name: "name", label: "Name", wide: true }, { name: "email", label: "Email", type: "email", wide: true }, { name: "role", label: "Role", options: [["admin", "Agency admin"], ["agent", "Agent"], ["super", "Super admin"]] }, { name: "agency", label: "Agency", options: [["", "None (super admin)"], ...desk.agencies.map((agency) => [agency.id, agency.name] as [string, string])], value: desk.agencies[0]?.id }]} onSend={async (values) => { const link = await tools.act({ do: "person.invite", ...values }); if (link) setMade({ name: values.name, link: link.link ?? null }); }} />}
+          {made ? <LinkBox {...made} say={tools.say} /> : <Form button="Invite" fields={[{ name: "name", label: "Name", wide: true }, { name: "email", label: "Email", type: "email", wide: true }, { name: "role", label: "Role", options: [["admin", "Agency admin"], ["agent", "Agent"], ["super", "Super admin"]] }, { name: "agency", label: "Agency", options: [["", "None (super admin)"], ...desk.agencies.map((agency) => [agency.id, agency.name] as [string, string])], value: desk.agencies[0]?.id }]} onSend={async (values) => { const sent = await tools.act({ do: "person.invite", ...values }); if (sent) setMade({ name: values.name, link: null, ...sent }); }} />}
         </Sheet>
       )}
     </>

@@ -16,7 +16,7 @@ export default async function DownloadPage() {
   const code = await QRCode.toString(address, { type: "svg", margin: 0, color: { dark: "#1c1930", light: "#0000" } });
   return (
     <>
-      <div className="info-top"><header className="top"><Link href="/"><img src="/brand/logo.webp" alt="MyRealtyAvatar" width={736} height={172} /></Link><Link className="btn" href="/home">Open the demo</Link></header></div>
+      <div className="info-top"><header className="top"><Link href="/"><img src="/brand/logo.webp" alt="MyRealtyAvatar" width={736} height={172} /></Link><Link className="btn" href="/home"><span className="long">Open the </span>demo</Link></header></div>
       <main className="info get">
         <h1>MyRealtyAvatar for Android</h1>
         <p className="info-lead">{lead}</p>

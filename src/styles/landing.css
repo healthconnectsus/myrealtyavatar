@@ -109,6 +109,9 @@ details p { color: var(--soft); padding-bottom: 20px; max-width: 62ch; }
   .foot-in { grid-template-columns: 1fr 1fr; gap: 32px 20px; } .foot-brand { grid-column: 1 / -1; } .foot li a { padding: 10px 0; } .info-lead { font-size: 1.15rem; }
 }
 .mail { font-size: clamp(1.15rem, 5vw, 1.8rem); margin: 28px 0; }
+.top-app { color: #fff; font-weight: 600; text-decoration: none; padding: 10px 0; white-space: nowrap; } .top-app:hover { text-decoration: underline; text-underline-offset: 6px; } .info-top .top-app { color: var(--ink); }
+.top .btn { gap: 0.27em; }
+@media (max-width: 600px) { .top .long { display: none; } .top :is(.top-app, .btn) { display: inline-block; padding: 10px 4px; } .top .btn { padding-inline: 1.2em; } .top :is(.top-app, .btn)::first-letter { text-transform: uppercase; } }
 .top-signin { color: #fff; font-weight: 600; text-decoration: none; padding: 10px 0; white-space: nowrap; } .top-signin:hover { text-decoration: underline; text-underline-offset: 6px; }
 .contact-form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: clamp(18px, 3vw, 28px); margin: 8px 0 24px; }
 .contact-form label { display: grid; gap: 6px; font-weight: 600; } .contact-form .wide { grid-column: 1 / -1; } .contact-form .btn { justify-self: start; }

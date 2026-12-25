@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { call } from "../use-home";
 import type { Desk } from "@/lib/desk-types";
 
-export type Do = (body: { do: string } & Record<string, unknown>, done?: string) => Promise<{ link?: string | null } | null>;
+export type Do = (body: { do: string } & Record<string, unknown>, done?: string) => Promise<{ link?: string | null; mailed?: boolean } | null>;
 
 /** One dashboard's data, read again while the page is open, so that a client's update appears by itself. */
 export function useDesk(area: Desk["area"]) {

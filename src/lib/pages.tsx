@@ -163,6 +163,7 @@ export const pages: Record<string, Page> = {
           <li><b>When you were last active,</b> so your team can see who is here now.</li>
           <li><b>A key in a cookie</b> that opens your demo home. Our database holds only a scrambled version of it.</li>
           <li><b>If you have an account:</b> your name, email address, role, agency and a scrambled version of your password, plus your plan, the homes you compare and when you last signed in. Your agency also stores your name, area, budget and its own notes about working with you.</li>
+          <li><b>If someone invites you by email:</b> your email address, and your name if they entered it.</li>
           <li><b>Messages from the contact form,</b> with the name and email address you give.</li>
           <li><b>A scrambled version of your internet address,</b> kept for one to two days to stop abuse.</li>
         </ul>
@@ -172,17 +173,17 @@ export const pages: Record<string, Page> = {
         <ul>
           <li><b>Private notes and photos:</b> not shown to anyone else on your team.</li>
           <li><b>Decision walk:</b> your team sees that you finished it. Others in the same demo home see your answers only after they finish their own. When the rate or price you asked for is reached, your team is told.</li>
-          <li><b>Shared items:</b> everyone who joined with your invitation link. Anyone who has that link can join, so send it with care. The person who opened the home can make a new link or remove somebody.</li>
+          <li><b>Shared items:</b> everyone who joined with your invitation link or an email you had us send. Anyone who has the link can join, so send it with care. The person who opened the home can make a new link or remove somebody.</li>
           <li><b>Your agency,</b> if one invited you: your home’s details, your plan, and the notes, photos and updates you share. It can’t see your private notes or photos.</li>
           <li><b>A published presentation:</b> anyone who has its link, including the price and the mortgage payoff, until you take it offline.</li>
           <li><b>We</b> can access stored data when we need to run, repair or protect the site.</li>
         </ul>
         <h2>Companies that help us run the site</h2>
-        <p>Vercel hosts the site and Neon hosts the database. Data is processed in the United States. My Avatar and Me (myavatarandme.com) delivers the advisors’ moving pictures, their voices and their live answers. Your browser gets the pictures and live answers from there, so that service receives your internet address and counts how often an advisor is shown and speaks. The advisors’ prepared lines are turned into sound by My Avatar and Me and Microsoft. Those lines are the same for everyone and contain nothing about you. DeepSeek writes the live answers. As the host, Vercel also handles technical data such as internet addresses and request logs.</p>
+        <p>Vercel hosts the site and Neon hosts the database. Resend delivers our invitation emails, which carry the name and email address of the person who invites and of the person invited. Data is processed in the United States. My Avatar and Me (myavatarandme.com) delivers the advisors’ moving pictures, their voices and their live answers. Your browser gets the pictures and live answers from there, so that service receives your internet address and counts how often an advisor is shown and speaks. The advisors’ prepared lines are turned into sound by My Avatar and Me and Microsoft. Those lines are the same for everyone and contain nothing about you. DeepSeek writes the live answers. As the host, Vercel also handles technical data such as internet addresses and request logs.</p>
         <p>We don’t sell your data, show ads, or use advertising or analytics trackers. We may disclose data if the law requires it.</p>
         <h2>How long we keep it</h2>
         <p>A demo home closes 14 days after it was opened, and everything in it is deleted within about a day after that. Copies in the database provider’s backups can remain for a short time longer. The sample dashboards are deleted when you leave them, or after 14 days.</p>
-        <p>If an agency invited you, your account and your home file stay until you or the agency ask us to delete them. We keep contact messages for as long as we need them to answer you.</p>
+        <p>If an agency invited you, your account and your home file stay until you or the agency ask us to delete them. An invitation to a home’s team is deleted when it’s used or taken back, or within about a day after its 7 days are over. We keep contact messages for as long as we need them to answer you.</p>
         <h2>Your choices</h2>
         <ul>
           <li>Delete a note or photo with its Delete button.</li>
