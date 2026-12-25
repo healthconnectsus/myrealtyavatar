@@ -154,3 +154,5 @@ details p { color: var(--soft); padding-bottom: 20px; max-width: 62ch; }
 .get-row figure { margin: 0; display: grid; gap: 8px; justify-items: center; width: 190px; text-align: center; } .get-row figure svg { width: 132px; height: 132px; display: block; }
 .get-shots { width: 100%; height: auto; border-radius: 18px; } .info ol { padding-left: 1.3em; } .get-print { overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
 @media (max-width: 700px) { .get-row figure { display: none; } .get-row .btn { width: 100%; } }
+/* With the app link the menu needs more room than a small laptop has. */
+@media (max-width: 1140px) { .top nav { display: none; } } .top nav a, .top .btn { white-space: nowrap; }
