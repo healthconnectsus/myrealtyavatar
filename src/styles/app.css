@@ -76,7 +76,7 @@ dialog form { display: grid; gap: 14px; } .dialog-top { display: flex; justify-c
 
 .invite { display: grid; grid-template-columns: 148px 1fr; gap: 22px; align-items: center; background: linear-gradient(120deg, #ffd9b0, #f7bccb 60%, #cdc5f3); border-radius: 22px; padding: 20px; } .invite b { font-size: 1.2rem; line-height: 1.25; display: block; } .invite p { margin: 6px 0 12px; } .qr { background: #fff; padding: 12px; border-radius: 14px; aspect-ratio: 1; }
 .people { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 14px 28px; } .people li { display: flex; gap: 10px; align-items: center; } .people li > span:last-child { display: grid; line-height: 1.25; color: var(--soft); font-size: 0.94rem; } .people b { color: var(--ink); font-size: 1rem; }
-.naming { display: flex; gap: 8px; }
+.naming { display: flex; flex-wrap: wrap; gap: 8px; } .naming input { flex: 1 1 220px; } .naming .btn { flex: none; } .invited .link { margin-right: 8px; }
 .feed { list-style: none; padding: 0; } .feed li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); } .feed li:first-child { border: 0; } .feed li > div { display: grid; gap: 6px; } .feed p { overflow-wrap: anywhere; } .feed time { margin-left: 10px; }
 .feed-icon { width: 40px; height: 40px; border-radius: 50%; background: #e9e6f8; color: var(--dusk); display: grid; place-items: center; } .new .feed-icon { background: var(--pink); color: #fff; } .said { background: #fff; border: 1px solid var(--line); border-radius: 4px 16px 16px 16px; padding: 9px 15px; justify-self: start; } .titled { font-weight: 600; }
 

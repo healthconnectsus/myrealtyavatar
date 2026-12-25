@@ -11,6 +11,8 @@ const COOKIE = "mra_key";
 const DAYS = 14;
 /** The role of somebody the owner took off the team. What they shared stays; their key no longer works. */
 export const REMOVED = "Removed";
+/** The most people one home can have. */
+export const PEOPLE = 14;
 const token = () => randomBytes(24).toString("base64url");
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 
@@ -36,28 +38,30 @@ export async function ownPage() {
   await limit("change");
 }
 
-export type Me = { id: string; home_id: string; name: string; is_owner: boolean; seen_event: string };
+export type Me = { id: string; home_id: string; name: string; is_owner: boolean; seen_event: string; /** Their real account, when they are signed in to one. */ account: string | null };
 
 export async function findMe() {
   // A client who is signed in always gets their own home, on any device.
   const account = await findAccount();
+  const signedIn = { account: account && !account.sandbox_id ? account.id : null };
   if (account?.member_id) {
-    const mine = await one<Me>(
+    const mine = await one<Omit<Me, "account">>(
       `update member m set active_at = now() from home h
        where m.id = $1 and h.id = m.home_id and h.expires_at > now()
        returning m.id, m.home_id, m.name, m.is_owner, m.seen_event`,
       [account.member_id],
     );
-    if (mine) return mine;
+    if (mine) return { ...mine, ...signedIn };
   }
   const key = (await cookies()).get(COOKIE)?.value;
   if (!key) return;
-  return one<Me>(
+  const guest = await one<Omit<Me, "account">>(
     `update member m set active_at = now() from home h
      where m.token_hash = $1 and h.id = m.home_id and h.expires_at > now()
      returning m.id, m.home_id, m.name, m.is_owner, m.seen_event`,
     [hash(key)],
   );
+  return guest && { ...guest, ...signedIn };
 }
 
 export async function requireMe() {
@@ -153,7 +157,7 @@ export async function joinHome(invite: string, name: string) {
   if (!home) throw new Refused("This invitation has expired. Ask for a new link.", 404);
   const me = await findMe();
   if (me?.home_id === home.id) return;
-  if (home.people >= 14) throw new Refused("This demo home is full.", 409);
+  if (home.people >= PEOPLE) throw new Refused("This demo home is full.", 409);
   const key = token();
   const member = await one<{ id: string }>("insert into member (home_id, name, role, token_hash) values ($1, $2, 'Teammate', $3) returning id", [home.id, name, hash(key)]);
   await addEvent(home.id, member!.id, "join", "joined the team");
@@ -174,7 +178,7 @@ export async function newInvite(home: string) {
 const photoUrl = (row: { id: string; sample_url: string | null }) => row.sample_url ?? `/api/photos/${row.id}`;
 
 export async function readHome(me: Me): Promise<HomeState> {
-  const [home, members, notes, photos, events] = await Promise.all([
+  const [home, members, notes, photos, events, invited] = await Promise.all([
     one<Record<string, never>>("select *, baths::float8 as baths from home where id = $1", [me.home_id]),
     query<Omit<Member, "me">>(
       `select id, name, role, is_owner, token_hash is null as sample, exists (select 1 from client where agent_member_id = member.id) as agent, token_hash is not null and active_at > now() - interval '25 seconds' as online
@@ -196,6 +200,7 @@ export async function readHome(me: Me): Promise<HomeState> {
        from event e join member m on m.id = e.member_id where e.home_id = $1 order by e.id desc limit 60`,
       [me.home_id, me.id],
     ),
+    me.is_owner ? query<{ id: string; email: string }>("select id, email from home_invite where home_id = $1 and expires_at > now() order by created_at", [me.home_id]) : [],
   ]);
   const h = home as unknown as HomeState["property"] & {
     works: Work[]; deck: Deck; deck_published: boolean; deck_token: string; invite_token: string; expires_at: string;
@@ -208,7 +213,8 @@ export async function readHome(me: Me): Promise<HomeState> {
     deckToken: h.deck_token,
     inviteToken: h.invite_token,
     expires_at: h.expires_at,
-    me: { id: me.id, name: me.name, is_owner: me.is_owner, seen: Number(me.seen_event) },
+    me: { id: me.id, name: me.name, is_owner: me.is_owner, seen: Number(me.seen_event), account: !!me.account },
+    invited,
     members: members.map((member) => ({ ...member, me: member.id === me.id })),
     notes: notes.map(({ has_audio, sample_url, ...note }) => ({ ...note, audio: sample_url ?? (has_audio ? `/api/notes/${note.id}` : null) })),
     photos: photos.map(({ sample_url, ...photo }) => ({ ...photo, url: photoUrl({ id: photo.id, sample_url }) })),

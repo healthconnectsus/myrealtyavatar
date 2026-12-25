@@ -105,13 +105,15 @@ export function Form({ fields, button, onSend }: { fields: Field[]; button: stri
   );
 }
 
-/** Shows an invitation link, which the person sends by themselves. */
-export function LinkBox({ link, name, say }: { link: string | null | undefined; name: string; say: (text: string) => void }) {
-  if (!link) return <p className="note-box">{name} is added. In this sample no sign-in link is made. On a real account you’d get a link here to send them.</p>;
+export type Made = { name: string; link: string | null; mailed?: boolean };
+/** What came of an invitation: it was emailed, or the person sends the link by themselves. */
+export function LinkBox({ link, name, mailed, say }: Made & { say: (text: string) => void }) {
+  if (!link) return <p className="note-box">{name} is added. In this sample no email is sent. On a real account they’d get an email with a link to join.</p>;
   const url = `${location.origin}${link}`;
   return (
     <div className="note-box">
-      <p>Send this link to {name}. It works once, for 7 days, and lets them choose a password.</p>
+      {mailed ? <p><b>We emailed {name} an invitation.</b> The link in it works once, for 7 days, and lets them choose a password. If it doesn’t arrive, ask them to look in their spam folder, or send them the link yourself:</p>
+        : <p>{mailed === false && <b>The email to {name} couldn’t be sent. </b>}Send this link to {name}. It works once, for 7 days, and lets them choose a password.</p>}
       <div className="copy"><input readOnly value={url} aria-label="Invitation link" onFocus={(event) => event.target.select()} /><button className="dbtn main" onClick={() => navigator.clipboard.writeText(url).then(() => say("Link copied"), () => say("Select the link and copy it"))}><Glyph name="link" />Copy</button></div>
     </div>
   );
