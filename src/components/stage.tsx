@@ -87,6 +87,7 @@ export function Stage({ who, scene, muted = false, onLine, ref }: {
         player.current.sleepAfter = 1e12;
       }
       await player.current.load(page.AVATARS![`${who}__business`]);
+      await player.current.setScene(scene).catch(() => {}); // before it shows, or its own backdrop flashes by
       if (!gone) setLive(who);
     })().catch((error) => console.warn(error)); // without WebGL the portrait stays, and the voice still plays
     return () => {

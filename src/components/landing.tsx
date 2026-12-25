@@ -8,11 +8,13 @@ import { areas, dayName, last, type Market } from "@/lib/market";
 import { job, money, short } from "@/lib/money";
 import type { Grade } from "@/lib/grasp";
 import { homeFrom, isOurs, lineFor, modeOf, placeName, sideNames, type Step, type Visit } from "@/lib/greet";
+import type { Room } from "@/lib/film";
 import { official } from "@/lib/avatar";
 import type { AdvisorId, HomeState, Work } from "@/lib/types";
 import { Clip } from "./clip";
 import { GradeRing } from "./check";
 import { Greeter, type Going, type GreeterHandle } from "./greeter";
+import { HouseFilm, type HouseFilmHandle } from "./house-film";
 import { Icon } from "./icon";
 import { Leaning, Loading, Sources, Trends } from "./market-parts";
 import { SiteFooter } from "./site-footer";
@@ -21,8 +23,11 @@ import { call } from "./use-home";
 import { useMarket } from "./use-market";
 import { totals, ValueLab } from "./value-lab";
 
-/** Parts of the house in the photo that can be tapped; their places are in landing.css. */
-const pins = [["siding", "Siding"], ["door", "Front door"], ["stone", "Stone front"], ["garage", "Garage door"]] as const;
+/** Parts of the house that can be tapped, and where they are in the photo. */
+const pins = [["siding", "Siding", "0.75,0.33"], ["door", "Front door", "0.47,0.62"], ["stone", "Stone front", "0.6,0.46"], ["garage", "Garage door", "0.79,0.6"]] as const;
+
+/** Every question has its own room, so answering is walking through the house. */
+const roomFor: Record<Step, Room> = { hello: "front", back: "front", where: "living", price: "kitchen", worry: "bedroom", answer: "patio", talk: "living", check: "kitchen", report: "patio" };
 
 const questions = ["What did similar homes sell for?", "What are interest rates doing?", "Should we rent or buy?", "Is it priced right?", "Should we buy this home?"];
 
@@ -50,6 +55,7 @@ export function Landing({ first }: { first: Market }) {
   const [away, setAway] = useState(false);
   const greeter = useRef<GreeterHandle>(null);
   const slab = useRef<HTMLElement>(null);
+  const film = useRef<HouseFilmHandle>(null);
   const spoken = useRef<LineKey | null>(null);
   const router = useRouter();
   // Once the conversation is out of sight, a bar with its next step keeps it within reach.
@@ -72,6 +78,7 @@ export function Landing({ first }: { first: Market }) {
     if (still()) return;
     window.scrollTo({ top: 0, behavior: "smooth" });
     setEntering(true);
+    film.current?.leave();
     await new Promise((resolve) => setTimeout(resolve, 1000));
   };
   /** Puts the visitor's numbers into their demo home, then opens it. A home they filled in themselves is left alone. */
@@ -104,21 +111,27 @@ export function Landing({ first }: { first: Market }) {
     throughTheDoor().then(() => router.push(walk));
   };
   const fixing = step === "answer" && visit.worry === "fix" && visit.side !== "think";
+  const room = fixing ? "front" : roomFor[step];
   return (
     <>
-      <div className={`front ${entering ? "entering" : ""} ${fixing ? "fixing" : step === "hello" || step === "back" ? "" : "talking"}`}>
-      <div className="arrive">
-        <div className="house">
-          <img src="/house/front.webp" alt="A modern farmhouse at dusk with its lights on" width={1536} height={1024} fetchPriority="high" />
-          {fixing && pins.map(([id, name]) => {
+      <div className={`film at-${room} ${entering ? "entering" : ""} ${fixing ? "fixing" : ""}`}>
+        <HouseFilm ref={film} room={room} fixing={fixing}>
+          <div className="film-who">
+            <Stage ref={stage} who={who} scene={NO_ROOM} muted={muted} onLine={setLine} />
+          </div>
+          {fixing && pins.map(([id, name, spot]) => {
             const on = works.some((work) => work.id === id);
             return (
-              <button key={id} className={`pin pin-${id}`} aria-pressed={on} onClick={() => setWorks(on ? works.filter((work) => work.id !== id) : [...works, { id, cost: job(id).cost }])}>
+              <button key={id} className="pin" data-spot={spot} aria-pressed={on} onClick={() => setWorks(on ? works.filter((work) => work.id !== id) : [...works, { id, cost: job(id).cost }])}>
                 <Icon name={on ? "check" : "plus"} /><span>{name}</span><b>+{short(job(id).adds)}</b>
               </button>
             );
           })}
-        </div>
+          <div className="hear">
+            <button onClick={() => (line ? stage.current?.stop() : sayLine(step === "check" || step === "report" ? (spoken.current ?? lineFor(step)) : lineFor(step === "talk" ? "hello" : step, visit.side)))}><Icon name={line ? "stop" : "play"} />{line ? "Stop" : `Hear ${now.name}`}</button>
+            <button aria-pressed={muted} aria-label={muted ? "Turn the voice on" : "Turn the voice off"} onClick={() => { if (!muted) stage.current?.stop(); setMuted(!muted); }}><Icon name={muted ? "mute" : "sound"} /></button>
+          </div>
+        </HouseFilm>
         <header className="top">
           <Link href="/"><img src="/brand/logo-light.webp" alt="MyRealtyAvatar" width={736} height={172} /></Link>
           <nav aria-label="Main"><a href="#market">Market data</a><a href="#value">Renovation value</a><a href="#viewing">After the walk</a><a href="#advisors">Advisors</a></nav>
@@ -126,15 +139,6 @@ export function Landing({ first }: { first: Market }) {
           <Link className="top-signin" href="/signin">Sign in</Link>
           <Link className="btn light" href={start}><span className="long">Open the </span>demo</Link>
         </header>
-      </div>
-      <div className="card">
-      <div className="guide">
-        <Stage ref={stage} who={who} scene={NO_ROOM} muted={muted} onLine={setLine} />
-        <div className="hear">
-          <button onClick={() => (line ? stage.current?.stop() : sayLine(step === "check" || step === "report" ? (spoken.current ?? lineFor(step)) : lineFor(step === "talk" ? "hello" : step, visit.side)))}><Icon name={line ? "stop" : "play"} />{line ? "Stop" : `Hear ${now.name}`}</button>
-          <button aria-pressed={muted} aria-label={muted ? "Turn the voice on" : "Turn the voice off"} onClick={() => { if (!muted) stage.current?.stop(); setMuted(!muted); }}><Icon name={muted ? "mute" : "sound"} /></button>
-        </div>
-      </div>
       <main className="slab" ref={slab}>
         <Greeter
           who={who}
@@ -165,7 +169,6 @@ export function Landing({ first }: { first: Market }) {
           problem={problem}
         />
       </main>
-      </div>
       </div>
 
       <section className="market wrap" id="market">
