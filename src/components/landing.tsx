@@ -62,8 +62,9 @@ export function Landing({ first }: { first: Market }) {
         <header className="top">
           <Link href="/"><img src="/brand/logo-light.webp" alt="MyRealtyAvatar" width={736} height={172} /></Link>
           <nav aria-label="Main"><a href="#market">Market data</a><a href="#viewing">How it works</a><a href="#value">Renovation value</a><a href="#advisors">Advisors</a></nav>
+          <Link className="top-app" href="/download"><span className="long">Get the </span>app</Link>
           <Link className="top-signin" href="/signin">Sign in</Link>
-          <Link className="btn light" href={start}>Open the demo</Link>
+          <Link className="btn light" href={start}><span className="long">Open the </span>demo</Link>
         </header>
         <div className="guide"><Stage ref={stage} who={who} scene={NO_ROOM} onLine={setLine} /></div>
         {line && <p className="guide-line" aria-live="polite">{line}</p>}
