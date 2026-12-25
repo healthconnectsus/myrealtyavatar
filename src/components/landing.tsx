@@ -109,12 +109,15 @@ export function Landing({ first }: { first: Market }) {
           <Link className="btn light" href={start}>Open the demo</Link>
         </header>
       </div>
-      <div className="guide"><Stage ref={stage} who={who} scene={NO_ROOM} muted={muted} onLine={setLine} /></div>
-      <main className="slab">
+      <div className="card">
+      <div className="guide">
+        <Stage ref={stage} who={who} scene={NO_ROOM} muted={muted} onLine={setLine} />
         <div className="hear">
           <button onClick={() => (line ? stage.current?.stop() : stage.current?.say(lineFor(step === "talk" ? "hello" : step, visit.side)))}><Icon name={line ? "stop" : "play"} />{line ? "Stop" : `Hear ${now.name}`}</button>
           <button aria-pressed={muted} aria-label={muted ? "Turn the voice on" : "Turn the voice off"} onClick={() => { if (!muted) stage.current?.stop(); setMuted(!muted); }}><Icon name={muted ? "mute" : "sound"} /></button>
         </div>
+      </div>
+      <main className="slab">
         <Greeter
           who={who}
           name={now.name}
@@ -141,6 +144,7 @@ export function Landing({ first }: { first: Market }) {
           problem={problem}
         />
       </main>
+      </div>
       </div>
 
       <section className="market wrap" id="market">
