@@ -58,7 +58,7 @@ for name in ("nina", "mateo", "amara", "aiko"):
         oo = O * (1 - blend[..., None]) + wide * blend[..., None]; cc = C * (1 - blend) + wa * blend
         O[:] = oo; C[:] = cc
     # only the jacket: nothing above the shoulders, and no hair of the still picture beside the moving hair
-    ys = np.arange(H); rim = 60 if name == "nina" else 92   # as wide as the living picture fades (base.css), and her hair hangs lower
+    ys = np.arange(H); rim = 74 if name == "nina" else 92   # as wide as the living picture fades (base.css), and her hair hangs lower
     keep = np.ones((H, W), np.float32); keep[:, X + rim:X + PW - rim] = np.clip((ys - 900) / 30, 0, 1)[:, None]
     first = min(int(np.where(al[:, c] < 0.5)[0][-1]) + 1 for c in (0, PW - 1))
     keep *= np.clip((ys - (first - 70)) / 20, 0, 1)[:, None]

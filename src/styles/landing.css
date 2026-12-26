@@ -23,7 +23,7 @@
 .slab-row > p:first-child { font-size: 1.15rem; max-width: 50ch; color: var(--soft); }
 .tally { font-size: 1.15rem; } .tally small { display: block; font-size: 0.875rem; color: var(--soft); }
 .hear { position: absolute; z-index: 2; bottom: 24px; right: calc(var(--r) + var(--w) / 2); translate: 50% 0; display: flex; border-radius: 99px; background: var(--lamp); color: #1c1930; overflow: hidden; }
-.hear button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px 0 18px; font-weight: 700; white-space: nowrap; } .hear button + button { padding: 0 18px 0 12px; } .hear button:hover { background: var(--ink); color: #fff; } .hear button:focus-visible { outline-offset: -4px; }
+.hear button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px 0 18px; font-weight: 700; white-space: nowrap; } .hear button + button { padding: 0 18px 0 12px; } .hear button:hover { background: #1c1930; color: #fff; } .hear button:focus-visible { outline-offset: -4px; }
 
 .wrap > h2, .about > h2 { font-size: clamp(2rem, 4vw, 3.4rem); letter-spacing: -0.045em; max-width: 18ch; }
 .viewing { padding: clamp(72px, 10vw, 132px) 0; }
