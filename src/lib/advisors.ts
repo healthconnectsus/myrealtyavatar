@@ -9,7 +9,7 @@ export const advisors: Advisor[] = [
 ];
 export const advisor = (id: AdvisorId) => advisors.find((item) => item.id === id) ?? advisors[0];
 
-/** Every line is recorded in each advisor's own voice: /voices/ID-KEY.mp3 */
+/** My Avatar and Me says each line in the advisor's own voice (/api/voice/ID/KEY). The backup recordings are /voices/ID-KEY.mp3 */
 export const lines = {
   price_buy: "Start with the price per square foot, then compare three recent sales nearby. If this home sits above them, ask what justifies the difference.",
   price_sell: "Price it where the last three sales agree, not where we hope. The first two weeks on the market usually bring the most attention.",
@@ -48,6 +48,28 @@ export const lines = {
   d_net_against: "That money has to buy your next home, too. Here’s what borrowing costs.",
   d_home_for: "You’ve walked every room now. Trust what you felt.",
   d_home_against: "Every home has a list. Here’s yours.",
+  g_buy: "Good. Where are you looking?",
+  g_sell: "Good. Where is your home?",
+  g_both: "That’s a lot to line up. Let’s start with the home you have. Where is it?",
+  g_think: "That’s fine, there’s no rush here. Which area are you curious about?",
+  g_price_buy: "What price do you have in mind? A rough number is enough.",
+  g_price_sell: "What do you think it’s worth, and what do you still owe? Rough numbers are enough.",
+  g_worry: "And what matters most to you right now?",
+  g_answer: "Here’s what the numbers say. When you’re ready, let’s walk through and decide.",
+  g_back: "Welcome back. Shall we pick up where we left off?",
+  k_start: "Before we walk in, let’s see how well you know this deal. Take a guess first. Then I’ll show you the real number.",
+  k_month: "What do you think the loan costs every month? Take a guess.",
+  k_cash: "How much cash do you need on the day you buy?",
+  k_market: "Who has more room to negotiate right now?",
+  k_price: "What does a square foot cost around here?",
+  k_years: "How long would you have to stay, before buying beats renting?",
+  k_keep: "How much of the sale price do you think you’d keep?",
+  k_time: "How long does a home stay on the market here?",
+  k_fix: "Which job gives you the most back when you sell?",
+  k_good: "Yes. You know this one.",
+  k_near: "Close. That’s good enough to plan with.",
+  k_miss: "This one is worth a second look. Better now than at the closing table.",
+  k_report: "Here’s your grade. The weak spots are where I can help you most.",
   noted: "Got it. Your note is saved.",
   shared: "Done. Your team can see it now.",
   photos: "Nice. I added your photos to the house file.",
@@ -57,5 +79,6 @@ export const lines = {
   deck_price: "This is the price we suggest, and what you could take home.",
   deck_next: "And here’s what happens next. Shall we pick a date?",
 } as const;
-export type LineKey = keyof typeof lines | "hello";
-export const lineText = (id: AdvisorId, key: LineKey) => (key === "hello" ? advisor(id).line : lines[key]);
+export type LineKey = keyof typeof lines | "hello" | "welcome";
+const welcome = (id: AdvisorId) => `Hi, I’m ${advisor(id).name}. How may I help you? Are you buying, selling, or still thinking about it?`;
+export const lineText = (id: AdvisorId, key: LineKey) => (key === "hello" ? advisor(id).line : key === "welcome" ? welcome(id) : lines[key]);

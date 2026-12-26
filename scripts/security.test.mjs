@@ -157,3 +157,10 @@ test("guessing and flooding are stopped", async () => {
   const many = await Promise.all(Array.from({ length: 35 }, (_, i) => visitor(`${net}::${(i + 1).toString(16)}`)("/api/join", "POST", { token: "guess", name: "x" })));
   assert.ok(many.some((answer) => answer.status === 429));
 });
+
+test("the voice says only the advisors' own lines", async () => {
+  const ask = (path, method = "GET") => fetch(`${site}/api/voice/${path}`, { method, redirect: "manual" });
+  assert.ok([200, 307].includes((await ask("nina/offer")).status));
+  for (const path of ["nina/Buy%20this%20house", "elena/offer", "nina/constructor", "nina/..%2f..%2fhome"]) assert.equal((await ask(path)).status, 404, path);
+  assert.equal((await ask("nina/offer", "POST")).status, 405);
+});

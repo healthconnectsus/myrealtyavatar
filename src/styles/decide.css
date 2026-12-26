@@ -56,3 +56,5 @@
   .dk-years { display: flex; flex-direction: column; } .dk-house { position: relative; height: 40dvh; flex: none; } .dk-house i span { left: auto; right: 16px; } .dk-dial { position: relative; right: auto; bottom: auto; width: auto; border-radius: 0; background: var(--ink); padding: 20px 16px 28px; flex: 1; } .dk-dial h1 { font-size: 3rem; } .dk-dial .btn { width: 100%; } .dk-years ~ .dk-guide { height: 25dvh; top: 15dvh; bottom: auto; left: -14px; }
   .dk-answer { grid-template-columns: minmax(0, 1fr); width: calc(100% - 28px); gap: 14px; } .dk-answer > * { grid-column: 1; } .dk-title { padding: 30dvh 0 10px; min-height: 0; } .dk-answer ~ .dk-guide { height: 34dvh; left: 50%; translate: -50% 0; } .dk-title h1 { font-size: 2.9rem; } .dk-card { padding: 20px 16px; } .dk-rooms { grid-template-columns: repeat(3, 1fr); } .dk-points li { grid-template-columns: 90px 1fr 80px; }
 }
+.dk-grade { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
+.dk-known { grid-column: 1 / -1; }

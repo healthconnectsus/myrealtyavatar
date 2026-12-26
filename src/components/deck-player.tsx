@@ -33,7 +33,7 @@ export function Slide({ data, index }: { data: DeckData; index: number }) {
       {index === 1 && (
         <>
           <div className="slide-text">
-            <h2>{p.beds} bedrooms, {p.baths} baths, {p.sqft.toLocaleString("en-US")} square feet</h2>
+            <h2>{p.beds > 0 && `${p.beds} bedrooms, `}{p.baths > 0 && `${p.baths} baths, `}{p.sqft.toLocaleString("en-US")} square feet</h2>
             <p>{photos.length > 1 ? "The rooms buyers will talk about on the way home." : "Add photos of the rooms buyers will remember."}</p>
           </div>
           <div className="rooms">

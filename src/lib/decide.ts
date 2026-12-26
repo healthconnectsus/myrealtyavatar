@@ -51,7 +51,6 @@ export function rounds(home: Property, answers: Answers, market: Market): Round[
   const adds = jobs.reduce((sum, item) => sum + item.adds, 0);
   const loan = home.price * 0.8;
   const pay = payment(loan, rate);
-  const rent = Math.round((home.price * 0.0035) / 50) * 50;
   const sale = saleRate();
   const net = takeHome(home.price, home.payoff, 5, 2).net;
   const list: Round[] = [];
@@ -99,7 +98,7 @@ export function rounds(home: Property, answers: Answers, market: Market): Round[
       against: { big: money(pay), text: `a month at ${rate.toFixed(2)}%, with 20% down and before tax and insurance.${Math.abs(gap) > 20 ? ` A year ago the same loan cost ${money(Math.abs(gap))} ${gap > 0 ? "less" : "more"}.` : ""}` },
     });
     const ten = ownership(home, rate, 10);
-    const ahead = Array.from({ length: 30 }, (_, i) => i + 1).find((years) => rentOrBuy({ price: home.price, rent, years, growth: 0.03, rate }).ahead > 0);
+    const { years: ahead, rent } = yearsToBeatRent(home.price, rate);
     list.push({
       id: "years", name: roundNames.years, lines: ["d_years_for", "d_years_against"],
       for: { big: short(ten.yours), text: "is the part of the home you could own after ten years, if prices rise 3% a year. A landlord never sends that back." },
@@ -120,6 +119,14 @@ export function rounds(home: Property, answers: Answers, market: Market): Round[
       : { big: "0", text: buyer ? "things you’d change. An inspector may find a few more, so keep that step." : "things you’d fix. Ask an agent to walk through with fresh eyes." },
   });
   return list;
+}
+
+/** A rent to start from, until somebody types a real one. Cheaper homes usually rent for a larger share of their price. */
+export const exampleRent = (price: number) => Math.round((price * Math.max(0.0035, Math.min(0.006, 0.006 - (price - 300_000) * 2.6e-9))) / 50) * 50;
+
+/** The first year in which owning beats an example rent, with prices and rents rising 3% a year. */
+export function yearsToBeatRent(price: number, rate: number, rent = exampleRent(price)) {
+  return { rent, years: Array.from({ length: 30 }, (_, i) => i + 1).find((years) => rentOrBuy({ price, rent, years, growth: 0.03, rate }).ahead > 0) };
 }
 
 /** What is paid off and what the bank still holds, if prices rise by the same share every year. */
