@@ -117,7 +117,7 @@ export function Landing({ first }: { first: Market }) {
       <div className={`film at-${room} ${entering ? "entering" : ""} ${fixing ? "fixing" : ""}`}>
         <HouseFilm ref={film} room={room} fixing={fixing}>
           <div className="film-who">
-            <Stage ref={stage} who={who} scene={NO_ROOM} muted={muted} onLine={setLine} />
+            <Stage ref={stage} who={who} scene={NO_ROOM} whole muted={muted} onLine={setLine} />
           </div>
           {fixing && pins.map(([id, name, spot]) => {
             const on = works.some((work) => work.id === id);

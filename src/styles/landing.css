@@ -1,10 +1,10 @@
 /* The house fills the screen (src/lib/film.ts). It stays in place while a long conversation scrolls over it. */
-.film { position: relative; min-height: 100svh; background: #100e1e; color: #fff; --w: clamp(280px, min(28vw, 46svh), 440px); --ink: #fff; --soft: #d6d2ea; --line: #ffffff30; --good: #6fdcae; --bad: #ffb0a6; --pink: #ffc874; }
+.film { position: relative; min-height: 100svh; background: #100e1e; color: #fff; --w: clamp(280px, min(31vw, 64svh), 720px); --r: calc(2.6vw + var(--w) * 0.145); --ink: #fff; --soft: #d6d2ea; --line: #ffffff30; --good: #6fdcae; --bad: #ffb0a6; --pink: #ffc874; }
 .film-view { position: sticky; top: 0; height: 100svh; overflow: hidden; --sx: 0; --sy: 0; --go: 0; }
 .film-canvas, .film-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .film-still { opacity: 0; animation: still 0.6s 5s forwards; } .film-canvas { opacity: 0; } .film-view.on .film-canvas { opacity: 1; } .film-view.on .film-still { display: none; } .film-view.flat .film-still { animation-delay: 0s; } @keyframes still { to { opacity: 1; } }
 .film-shade { position: absolute; inset: 0; background: linear-gradient(#100e1ecc, transparent 130px), linear-gradient(90deg, #100e1e 6%, #100e1eea 26%, #100e1e99 42%, transparent 60%); pointer-events: none; }
 .film:not(.at-front) .film-shade { background: linear-gradient(#100e1ecc, transparent 130px), linear-gradient(90deg, #100e1e 8%, #100e1ee6 30%, #100e1eb8 46%, transparent 66%); } .fixing .film-shade { background: linear-gradient(#100e1ecc, transparent 130px), linear-gradient(0deg, #100e1e 15%, transparent 36%), linear-gradient(90deg, #100e1e 30%, #100e1ecc 42%, transparent 58%); }
-.film-who { position: absolute; right: clamp(12px, 5vw, 110px); bottom: 0; width: var(--w); aspect-ratio: 3 / 4; transform-origin: 50% 100%; transform: translate(calc(var(--sx) * -190px), calc(var(--sy) * 60px + 3%)) scale(calc(1 + var(--go) * 0.05)); transition: width 0.5s cubic-bezier(0.3, 0.8, 0.3, 1); animation: come 0.9s 1.1s backwards cubic-bezier(0.2, 0.8, 0.3, 1); } @keyframes come { from { opacity: 0; translate: 0 60px; } } .fixing .film-who { width: min(var(--w), 260px); }
+.film-who { position: absolute; right: var(--r); bottom: 0; width: var(--w); aspect-ratio: 3 / 4; transform-origin: 50% 100%; transform: translate(calc(var(--sx) * -190px), calc(var(--sy) * 60px + 3%)) scale(calc(1 + var(--go) * 0.05)); transition: width 0.5s cubic-bezier(0.3, 0.8, 0.3, 1); animation: come 0.9s 1.1s backwards cubic-bezier(0.2, 0.8, 0.3, 1); } @keyframes come { from { opacity: 0; translate: 0 60px; } } .film.fixing { --w: clamp(200px, 17vw, 260px); }
 .film-who .stage { background: none !important; overflow: visible; } .film-who .stage-still { height: 100%; } .film-who .stage-ai { left: auto; right: 6%; top: 6%; bottom: auto; translate: none; }
 .film .top { position: absolute; inset: 0 0 auto; }
 .top { position: relative; z-index: 3; width: min(1320px, 100% - 40px); margin: auto; display: flex; align-items: center; gap: 28px; padding: 20px 0; }
@@ -22,7 +22,7 @@
 .slab-row { display: grid; grid-template-columns: minmax(0, 1.2fr) auto auto; gap: 20px 44px; align-items: center; margin-top: 24px; }
 .slab-row > p:first-child { font-size: 1.15rem; max-width: 50ch; color: var(--soft); }
 .tally { font-size: 1.15rem; } .tally small { display: block; font-size: 0.875rem; color: var(--soft); }
-.hear { position: absolute; z-index: 2; bottom: 24px; right: calc(clamp(12px, 5vw, 110px) + var(--w) / 2); translate: 50% 0; display: flex; border-radius: 99px; background: var(--lamp); color: #1c1930; overflow: hidden; }
+.hear { position: absolute; z-index: 2; bottom: 24px; right: calc(var(--r) + var(--w) / 2); translate: 50% 0; display: flex; border-radius: 99px; background: var(--lamp); color: #1c1930; overflow: hidden; }
 .hear button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px 0 18px; font-weight: 700; white-space: nowrap; } .hear button + button { padding: 0 18px 0 12px; } .hear button:hover { background: var(--ink); color: #fff; } .hear button:focus-visible { outline-offset: -4px; }
 
 .wrap > h2, .about > h2 { font-size: clamp(2rem, 4vw, 3.4rem); letter-spacing: -0.045em; max-width: 18ch; }
@@ -170,10 +170,10 @@ details p { color: var(--soft); padding-bottom: 20px; max-width: 62ch; }
 .film .slab .greet h1 { font-size: clamp(3rem, 6.3vw, 6.4rem); max-width: 9ch; line-height: 0.92; } .film .slab .greet:not(.at-hello) h1 { font-size: clamp(2.3rem, 3.9vw, 3.9rem); max-width: 18ch; line-height: 0.98; } .film .slab .greet.at-check h1 { font-size: clamp(1.9rem, 2.9vw, 2.8rem); max-width: 26ch; line-height: 1.05; }
 .film .greet > * { animation: ask 0.7s backwards cubic-bezier(0.2, 0.8, 0.3, 1); } .film .greet > :nth-child(2) { animation-delay: 0.1s; } .film .greet > :nth-child(3) { animation-delay: 0.2s; } .film .greet > :nth-child(n+4) { animation-delay: 0.3s; }
 @media (max-width: 900px) {
-  .film { --w: min(236px, 31svh); --words: 47svh; } .film .film-shade.film-shade { background: linear-gradient(#100e1ec0, transparent 120px); }
-  .film-who { right: 4px; bottom: calc(100svh - var(--words) - 40px); } .fixing .film-who { display: none; }
+  .film { --w: min(66vw, 29.5svh, 400px); --r: calc(50% - var(--w) / 2); --words: 47svh; } .film .film-shade.film-shade { background: linear-gradient(#100e1ec0, transparent 120px); }
+  .film-who { bottom: calc(100svh - var(--words) + 14px); } .fixing .film-who { display: none; }
   .slab { width: 100%; min-height: calc(100svh - var(--words) + 24px); margin-top: calc(var(--words) - 100svh - 24px); padding: 26px 20px 28px; align-content: start; background: #100e1e; border-radius: 26px 26px 0 0; } .slab > * { width: auto; max-width: 640px; }
-  .hear { bottom: calc(100svh - var(--words) + 36px); right: auto; left: 16px; translate: none; } .film-who .stage-ai { right: auto; left: -30%; top: 36%; }
+  .hear { bottom: calc(100svh - var(--words) + 32px); }
   .film .slab .greet h1 { font-size: clamp(2.6rem, 12vw, 4rem); max-width: 12ch; } .film .slab .greet:not(.at-hello) h1 { font-size: 2.1rem; } .film .slab .greet.at-check h1 { font-size: 1.7rem; }
 }
 @media (prefers-reduced-motion: reduce) { .film-who, .film .greet > * { animation: none; } }
