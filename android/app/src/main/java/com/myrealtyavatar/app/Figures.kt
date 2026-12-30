@@ -51,7 +51,7 @@ fun FigureCard(card: Card, desk: Desk, open: (Screen) -> Unit) {
             Card.payment -> PaymentFigure(home.price, market.rate)
             Card.rates -> {
                 Text("30-year fixed rate", style = type.titleMedium)
-                Chart(market.rates.takeLast(104), ::rateText, { it.day.full() })
+                Chart(market.rates.takeLast(104), { rateText(it) }, { it.day.full() })
                 val now = payment(home.price * 0.8, market.rate)
                 market.rates.valueBefore()?.let { then ->
                     val gap = now - payment(home.price * 0.8, then)

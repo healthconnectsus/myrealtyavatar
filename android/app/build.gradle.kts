@@ -14,8 +14,8 @@ android {
         applicationId = "com.myrealtyavatar.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SITE", "\"$site\"")
     }
@@ -56,7 +56,7 @@ abstract class SiteAssets @Inject constructor(private val files: FileSystemOpera
             from(pub) {
                 include("avatar/*.js", "avatar/*.webp", "avatar/nina.jpg", "avatar/mateo.jpg", "avatar/amara.jpg", "avatar/aiko.jpg", "voices/*.mp3")
                 include("house/front.webp", "house/*-wide.webp", "house/living-soft.jpg")
-                exclude("voices/*-deck_*", "voices/*-note.mp3")
+                exclude("voices/*-deck_*", "voices/*-k_*", "voices/*-note.mp3")
             }
             from(market)
         }

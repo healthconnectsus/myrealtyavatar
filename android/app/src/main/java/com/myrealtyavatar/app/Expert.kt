@@ -3,11 +3,11 @@ package com.myrealtyavatar.app
 import android.content.Context
 import org.json.JSONObject
 
-data class Advisor(val id: String, val name: String, val focus: String, val hello: String, val welcome: String)
+data class Advisor(val id: String, val name: String, val focus: String, val hello: String, val welcome: String) : Plain()
 
 enum class Card { none, market, sales, rates, payment, rent, net, works, checklist, staging, price, team, decide }
 enum class Go { tour, note, sun, weigh, quiet, compare }
-data class Answer(val line: String, val card: Card, val go: Go? = null)
+data class Answer(val line: String, val card: Card, val go: Go? = null) : Plain()
 
 /** Every advisor has these lines recorded in their own voice: voices/ID-KEY.mp3. */
 class Lines(context: Context) {

@@ -132,7 +132,7 @@ fun DecideScreen(desk: Desk, open: (Screen) -> Unit) {
             Panel { if (home.mode == Mode.buyer) PaymentFigure(home.price, market.rate) else FigureCard(Card.net, desk, open) }
             Panel { Text(if (home.mode == Mode.buyer) "Rent or buy" else "Rent it out or sell", style = type.titleMedium, color = Ink.soft); RentFigure(home, market.rate) { change(home.copy(rent = it)) } }
             Panel { LeaningFigure(market) }
-            Panel { Text("Middle asking price, ${market.area.short}", style = type.titleMedium); Chart(market.price, ::short, { it.day.month() }); Text("Realtor.com, five years.", color = Ink.soft, style = type.labelSmall) }
+            Panel { Text("Middle asking price, ${market.area.short}", style = type.titleMedium); Chart(market.price, { short(it) }, { it.day.month() }); Text("Realtor.com, five years.", color = Ink.soft, style = type.labelSmall) }
             Panel { FigureCard(Card.rates, desk, open) }
             if (home.mode == Mode.seller) Panel { WorksFigure() }
             Text(if (desk.live) "Figures checked just now." else "These figures are the last ones saved on this phone.", Modifier.padding(horizontal = 6.dp), color = Ink.soft, style = type.bodyMedium)

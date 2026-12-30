@@ -9,6 +9,9 @@ import kotlin.math.roundToInt
 
 /** The arithmetic behind every figure. It mirrors src/lib/money.ts, market.ts and decide.ts of the website, so both give the same answer. */
 
+/** Data classes extend this so that Kotlin does not write their names and fields into the app as text. */
+abstract class Plain { final override fun toString() = "" }
+
 enum class Mode { buyer, seller }
 
 data class Home(
@@ -22,9 +25,9 @@ data class Home(
     val payoff: Double = 610_000.0,
     val rent: Double = 4400.0,
     val sample: Boolean = true,
-)
+) : Plain()
 
-data class Area(val id: String, val name: String, val lat: Double, val lon: Double, val zone: String, val also: String = "") {
+data class Area(val id: String, val name: String, val lat: Double, val lon: Double, val zone: String, val also: String = "") : Plain() {
     val short get() = name.substringBefore(",")
 }
 
@@ -72,7 +75,7 @@ fun areaFor(city: String): Area {
     } ?: areas[0]
 }
 
-data class Point(val day: LocalDate, val value: Double)
+data class Point(val day: LocalDate, val value: Double) : Plain()
 
 class Market(val area: Area, private val series: Map<String, List<Point>>) {
     fun of(name: String) = series[name].orEmpty()
@@ -156,7 +159,7 @@ fun owned(price: Double, rate: Double, years: Int, growth: Double = 0.03): Doubl
 fun priceFor(budget: Double, rate: Double) = budget / payment(0.8, rate)
 
 /** National averages from the 2025 Cost vs. Value report (Zonda, Remodeling magazine). */
-data class Job(val id: String, val name: String, val cost: Double, val adds: Double, val note: String)
+data class Job(val id: String, val name: String, val cost: Double, val adds: Double, val note: String) : Plain()
 val jobs = listOf(
     Job("garage", "New garage door", 4672.0, 12507.0, "The largest thing buyers see from the street."),
     Job("door", "Steel front door", 2435.0, 5270.0, "A day’s work, and the first thing people touch."),
@@ -171,8 +174,8 @@ val jobs = listOf(
 
 /** Which side has more room right now. Each sign counts once, and the screen shows them all. */
 enum class Side { buyers, sellers, neither }
-data class Sign(val text: String, val to: Side)
-data class Leaning(val signs: List<Sign>, val side: Side)
+data class Sign(val text: String, val to: Side) : Plain()
+data class Leaning(val signs: List<Sign>, val side: Side) : Plain()
 
 fun leaning(market: Market): Leaning {
     val signs = mutableListOf<Sign>()
@@ -194,8 +197,8 @@ fun leaning(market: Market): Leaning {
 }
 
 enum class Vote { `for`, even, against }
-data class Case(val big: String, val text: String)
-data class Round(val id: String, val name: String, val lineFor: String, val lineAgainst: String, val pro: Case, val con: Case)
+data class Case(val big: String, val text: String) : Plain()
+data class Round(val id: String, val name: String, val lineFor: String, val lineAgainst: String, val pro: Case, val con: Case) : Plain()
 
 /** Both sides of each question, told with the same figures. Neither side gets a number the other can't see. */
 fun rounds(home: Home, market: Market, loved: Int, seen: Int, change: Int): List<Round> {
@@ -244,7 +247,7 @@ fun rounds(home: Home, market: Market, loved: Int, seen: Int, change: Int): List
     return list
 }
 
-data class Verdict(val title: String, val next: String)
+data class Verdict(val title: String, val next: String) : Plain()
 fun verdict(votes: Collection<Vote>, mode: Mode): Verdict {
     val total = votes.count { it == Vote.`for` } - votes.count { it == Vote.against }
     val buyer = mode == Mode.buyer

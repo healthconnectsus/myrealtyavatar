@@ -24,6 +24,8 @@ The website's advisors on a phone: they talk, and the phone adds what a browser 
 MRA_KEYSTORE=… MRA_KEYSTORE_PASSWORD=… ./gradlew :app:assembleRelease
 ```
 
+R8 shrinks and renames the release build (`proguard-rules.pro`). Data classes extend `Plain`, and local functions are passed as lambdas (`{ open(it) }`, not `::open`), because Kotlin otherwise writes the original names into the app as text. Keep each release's `app/build/outputs/mapping/release/mapping.txt`: a crash report can't be read without it. Never commit it.
+
 The signing key is not in this repository. An app signed with another key can't update an installed one.
 
 ## Good to know

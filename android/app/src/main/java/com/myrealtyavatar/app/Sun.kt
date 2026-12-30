@@ -12,7 +12,7 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 /** Where the sun stands, in degrees: azimuth clockwise from true north, altitude above the horizon. */
-data class SunAt(val minute: Int, val azimuth: Double, val altitude: Double)
+data class SunAt(val minute: Int, val azimuth: Double, val altitude: Double) : Plain()
 
 object Sun {
     private const val R = PI / 180

@@ -32,7 +32,7 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /** A photo, and the second of the recording at which it was taken. [file] is a path, or "asset:…" for the sample. */
-data class Shot(val id: String, val file: String, val at: Float, val room: String, val feeling: String = "", val remote: String = "")
+data class Shot(val id: String, val file: String, val at: Float, val room: String, val feeling: String = "", val remote: String = "") : Plain()
 
 /** One thing somebody kept: a tour (voice and photos together), a voice note, or photos alone. */
 data class Moment(
@@ -40,7 +40,7 @@ data class Moment(
     val levels: List<Float> = emptyList(), val shots: List<Shot> = emptyList(), val remote: String = "", val sample: Boolean = false,
     /** The address of the home it was made in. */
     val place: String = "",
-) {
+) : Plain() {
     val shared get() = remote.isNotEmpty() || (audio.isEmpty() && shots.isNotEmpty() && shots.all { it.remote.isNotEmpty() })
     val kind get() = when { audio.isEmpty() -> "Photos"; shots.isEmpty() -> "Voice note"; else -> "Tour" }
 }
@@ -76,7 +76,7 @@ class Moments(private val context: Context) {
     }
 
     private fun save() {
-        val text = JSONArray(all.map(::write)).toString()
+        val text = JSONArray(all.map { write(it) }).toString()
         val out = index.startWrite()
         try { out.write(text.toByteArray()); index.finishWrite(out) } catch (problem: Exception) { index.failWrite(out); throw problem }
     }

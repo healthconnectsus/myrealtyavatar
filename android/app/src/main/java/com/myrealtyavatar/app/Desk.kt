@@ -98,7 +98,7 @@ class Desk(val context: Context) {
     private fun json(h: Home) = JSONObject().put("mode", h.mode.name).put("address", h.address).put("city", h.city).put("price", h.price).put("sqft", h.sqft)
         .put("beds", h.beds).put("baths", h.baths).put("payoff", h.payoff).put("rent", h.rent).put("sample", h.sample)
     private fun home(o: JSONObject) = o.run { Home(Mode.valueOf(getString("mode")), getString("address"), getString("city"), getDouble("price"), getDouble("sqft"), getInt("beds"), getDouble("baths"), getDouble("payoff"), getDouble("rent"), getBoolean("sample")) }
-    private fun saveHomes() = store.edit { putString("home", json(home).toString()); putString("homes", JSONArray(homes.map(::json)).toString()) }
+    private fun saveHomes() = store.edit { putString("home", json(home).toString()); putString("homes", JSONArray(homes.map { json(it) }).toString()) }
     private fun readHome() = runCatching { home(JSONObject(store.getString("home", null)!!)) }.getOrDefault(Home())
 
     fun keep(reading: Reading) { readings += reading; while (readings.size > 60) readings.removeAt(0); saveReadings() }
