@@ -13,7 +13,7 @@
     "test:invites": "node --test scripts/invites.test.mjs"
   },
   "dependencies": {
-    "@vercel/functions": "^4.0.7",
+    "@vercel/functions": "^4.0.8",
     "next": "^16.5.3",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
