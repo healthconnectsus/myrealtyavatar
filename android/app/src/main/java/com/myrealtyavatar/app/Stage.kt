@@ -37,7 +37,7 @@ import org.json.JSONObject
 /** The app's own address. Its pages come from inside the app; only the live answers use the network. */
 private const val APP_HOST = "app.myrealtyavatar.com"
 
-data class Said(val text: String, val status: Int)
+data class Said(val text: String, val status: Int) : Plain()
 
 /** Moves the advisor's face and voice. One line at a time: a new one ends the one before. */
 class Stage {

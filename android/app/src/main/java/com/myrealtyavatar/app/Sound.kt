@@ -18,8 +18,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** How loud a home was when somebody listened. */
-data class Reading(val place: String, val level: Int, val peak: Int, val bursts: Int, val at: Long)
-data class Heard(val level: Int, val peak: Int, val bursts: Int)
+data class Reading(val place: String, val level: Int, val peak: Int, val bursts: Int, val at: Long) : Plain()
+data class Heard(val level: Int, val peak: Int, val bursts: Int) : Plain()
 
 object Sound {
     const val SECONDS = 15

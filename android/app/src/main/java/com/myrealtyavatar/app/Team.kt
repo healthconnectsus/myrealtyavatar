@@ -12,11 +12,11 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import kotlin.math.roundToInt
 
-data class Member(val name: String, val role: String, val online: Boolean, val me: Boolean, val sample: Boolean)
-data class TeamNote(val id: String, val author: String, val title: String, val body: String, val audio: String, val seconds: Int, val mine: Boolean, val created: String)
-data class TeamPhoto(val id: String, val author: String, val room: String, val url: String, val mine: Boolean)
-data class Happening(val id: Int, val author: String, val mine: Boolean, val kind: String, val text: String, val created: String)
-data class Shared(val address: String, val members: List<Member>, val notes: List<TeamNote>, val photos: List<TeamPhoto>, val events: List<Happening>, val invite: String)
+data class Member(val name: String, val role: String, val online: Boolean, val me: Boolean, val sample: Boolean) : Plain()
+data class TeamNote(val id: String, val author: String, val title: String, val body: String, val audio: String, val seconds: Int, val mine: Boolean, val created: String) : Plain()
+data class TeamPhoto(val id: String, val author: String, val room: String, val url: String, val mine: Boolean) : Plain()
+data class Happening(val id: Int, val author: String, val mine: Boolean, val kind: String, val text: String, val created: String) : Plain()
+data class Shared(val address: String, val members: List<Member>, val notes: List<TeamNote>, val photos: List<TeamPhoto>, val events: List<Happening>, val invite: String) : Plain()
 
 /** The shared home on the website. The people invited need no app: the link opens in any browser. */
 class Team(private val desk: Desk) {

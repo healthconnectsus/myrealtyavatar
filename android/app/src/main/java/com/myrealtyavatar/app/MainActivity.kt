@@ -55,13 +55,13 @@ import androidx.compose.ui.unit.dp
 enum class Tab(val label: String, val icon: ImageVector) { ask("Ask", Icons.Rounded.Forum), tour("Tour", Icons.Rounded.Videocam), decide("Decide", Icons.Rounded.Balance), team("Team", Icons.Rounded.Group) }
 
 sealed interface Screen {
-    data class Tabs(val tab: Tab, val ask: String? = null) : Screen
-    data class Capture(val voiceOnly: Boolean) : Screen
-    data class Story(val id: String) : Screen
-    data object SunFinder : Screen
-    data object Weigh : Screen
-    data object Quiet : Screen
-    data object Compare : Screen
+    data class Tabs(val tab: Tab, val ask: String? = null) : Plain(), Screen
+    data class Capture(val voiceOnly: Boolean) : Plain(), Screen
+    data class Story(val id: String) : Plain(), Screen
+    object SunFinder : Screen
+    object Weigh : Screen
+    object Quiet : Screen
+    object Compare : Screen
 }
 
 class MainActivity : ComponentActivity() {
@@ -111,17 +111,17 @@ class MainActivity : ComponentActivity() {
                 AnimatedContent(now, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.96f)) togetherWith fadeOut() }, label = "screen") { screen ->
                     when (screen) {
                         is Screen.Tabs -> when (screen.tab) {
-                            Tab.ask -> AskScreen(desk, screen.ask, ::open)
-                            Tab.tour -> TourScreen(desk, ::open)
-                            Tab.decide -> DecideScreen(desk, ::open)
+                            Tab.ask -> AskScreen(desk, screen.ask, { open(it) })
+                            Tab.tour -> TourScreen(desk, { open(it) })
+                            Tab.decide -> DecideScreen(desk, { open(it) })
                             Tab.team -> TeamScreen(desk)
                         }
-                        is Screen.Capture -> CaptureScreen(desk, screen.voiceOnly, ::back) { id -> path.removeAt(path.lastIndex); open(Screen.Story(id)) }
-                        is Screen.Story -> StoryScreen(desk, screen.id, ::back)
-                        Screen.SunFinder -> SunScreen(desk, ::back)
-                        Screen.Weigh -> WeighScreen(desk, ::back)
-                        Screen.Quiet -> QuietScreen(desk, ::back)
-                        Screen.Compare -> CompareScreen(desk, ::back)
+                        is Screen.Capture -> CaptureScreen(desk, screen.voiceOnly, { back() }) { id -> path.removeAt(path.lastIndex); open(Screen.Story(id)) }
+                        is Screen.Story -> StoryScreen(desk, screen.id, { back() })
+                        Screen.SunFinder -> SunScreen(desk, { back() })
+                        Screen.Weigh -> WeighScreen(desk, { back() })
+                        Screen.Quiet -> QuietScreen(desk, { back() })
+                        Screen.Compare -> CompareScreen(desk, { back() })
                     }
                 }
                 if (photo) Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Ink.night.copy(0.75f), Color.Transparent))).statusBarsPadding().height(12.dp))

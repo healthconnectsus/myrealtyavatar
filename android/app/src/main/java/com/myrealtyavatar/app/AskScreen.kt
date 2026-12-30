@@ -256,7 +256,7 @@ fun AskScreen(desk: Desk, begin: String?, open: (Screen) -> Unit) {
                     Round(Icons.Rounded.Close, "Close", Modifier.align(Alignment.TopEnd).offset(y = (-54).dp), 46.dp, dark = true) { hush(); card = Card.none; reply = ""; asked = "" }
                 }
             }
-            if (typing) TypeBar({ typing = false }, ::ask)
+            if (typing) TypeBar({ typing = false }, { ask(it) })
             else {
                 if (!ears.on && !thinking && card == Card.none) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp), Arrangement.spacedBy(8.dp)) {
                     for (text in suggestions.getValue(desk.home.mode)) Chip(text, dark = true) { ask(text) }

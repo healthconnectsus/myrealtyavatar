@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import "@/styles/landing.css";
 
 /** The build in public/download. Change all three together; the fingerprint is `sha256sum` of the file. */
-const app = { version: "0.2", megabytes: 16, sha256: "aa51aa7edfe780053d439bfa46b814b3274352cdb74917fc1249f4b7cbd15b04" };
+const app = { version: "0.3", megabytes: 16, sha256: "405fbd24b163c0208ab26b42c4f3d2eae96cfe8255dd4fb1840ed0b90e70d0c3" };
 const file = "/download/MyRealtyAvatar.apk";
 const address = "https://myrealtyavatar.vercel.app/download";
 const lead = "Your advisor in your pocket: talk to Nina, film a tour in your own voice, measure how loud a room is, and line homes up side by side.";

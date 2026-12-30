@@ -154,7 +154,7 @@ fun StoryScreen(desk: Desk, id: String, back: () -> Unit) {
             }
             if (problem.isNotEmpty()) Text(problem, Modifier.padding(horizontal = 22.dp), color = Ink.lamp, style = type.bodyMedium)
             Row(Modifier.padding(horizontal = 18.dp), Arrangement.spacedBy(10.dp)) {
-                Press(if (voiced && moment.shots.isNotEmpty()) "Send the film" else "Send", Modifier.weight(1f), Icons.Rounded.Share, hot = true, enabled = busy.isEmpty(), onClick = ::send)
+                Press(if (voiced && moment.shots.isNotEmpty()) "Send the film" else "Send", Modifier.weight(1f), Icons.Rounded.Share, hot = true, enabled = busy.isEmpty(), onClick = { send() })
                 if (!moment.sample) Press(if (moment.shared) "With team" else "To my team", Modifier.weight(1f), if (moment.shared) Icons.Rounded.Check else Icons.Rounded.Group, dark = true, enabled = busy.isEmpty() && !moment.shared) { if (desk.team.key.isEmpty()) asking = "team" else work("Sharing with your team") { desk.team.share(id) { part = it } } }
             }
         }
